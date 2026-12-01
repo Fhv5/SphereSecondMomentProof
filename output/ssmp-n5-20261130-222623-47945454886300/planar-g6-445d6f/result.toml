@@ -1,0 +1,12 @@
+elapsed_seconds = 0.0
+engine = "planar"
+graph6 = "D]o"
+graph_index = 8
+solutions = []
+started = 1.796088405945e9
+status = "covered"
+
+[planar_obstruction]
+centers = [1, 2]
+common_neighbors = [3, 4, 5]
+reason = "Two distinct planar centers have at most two common distance-two centers"

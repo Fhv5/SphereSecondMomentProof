@@ -1,0 +1,82 @@
+graph6	case	engine	solver_status	minimum_status	citation
+D]o	planar-g6-445d6f	planar	covered	solver_covered	
+DF{	planar-g6-44467b	planar	covered	solver_covered	
+D`{	planar-g6-44607b	planar	covered	excluded_by_family_proposition	prop:family
+Dhc	planar-g6-446863	planar	covered	solver_covered	
+Dlc	planar-g6-446c63	planar	covered	solver_covered	
+Djs	planar-g6-446a73	planar	covered	solver_covered	
+D]w	planar-g6-445d77	planar	covered	solver_covered	
+Df{	planar-g6-44667b	planar	covered	solver_covered	
+Dl{	planar-g6-446c7b	planar	covered	solver_covered	
+Dn{	planar-g6-446e7b	planar	covered	solver_covered	
+Dn{	g6-446e7b-rank3-regular-minor1	spatial	covered	solver_covered	
+Dn{	g6-446e7b-rank3-exceptional-rankblock1-2-3	spatial	covered	solver_covered	
+Dn{	g6-446e7b-rank3-exceptional-rankblock1-2-4	spatial	covered	solver_covered	
+Dn{	g6-446e7b-rank3-exceptional-rankblock1-3-4	spatial	covered	solver_covered	
+Dn{	g6-446e7b-rank3-exceptional-rankblock2-3-4	spatial	covered	solver_covered	
+Df{	g6-44667b-rank3-regular-minor1	spatial	covered	solver_covered	
+Df{	g6-44667b-rank3-regular-minor2	spatial	covered	solver_covered	
+Dl{	g6-446c7b-rank3-regular-minor1	spatial	covered	solver_covered	
+Dl{	g6-446c7b-rank3-regular-minor2	spatial	covered	solver_covered	
+Df{	g6-44667b-rank3-exceptional-rankblock1-2-3	spatial	covered	solver_covered	
+Df{	g6-44667b-rank3-exceptional-rankblock1-2-4	spatial	covered	solver_covered	
+Df{	g6-44667b-rank3-exceptional-rankblock1-3-4	spatial	covered	solver_covered	
+Df{	g6-44667b-rank3-exceptional-rankblock2-3-4	spatial	covered	solver_covered	
+Dl{	g6-446c7b-rank3-exceptional-rankblock1-2-3	spatial	covered	solver_covered	
+Dl{	g6-446c7b-rank3-exceptional-rankblock1-2-4	spatial	covered	solver_covered	
+Dl{	g6-446c7b-rank3-exceptional-rankblock1-3-4	spatial	covered	solver_covered	
+Dl{	g6-446c7b-rank3-exceptional-rankblock2-3-4	spatial	covered	solver_covered	
+DF{	g6-44467b-rank3-regular-minor1	spatial	covered	solver_covered	
+DF{	g6-44467b-rank3-regular-minor2	spatial	covered	solver_covered	
+DF{	g6-44467b-rank3-regular-minor3	spatial	covered	solver_covered	
+Djs	g6-446a73-rank3-regular-minor1	spatial	covered	solver_covered	
+Djs	g6-446a73-rank3-regular-minor2	spatial	covered	solver_covered	
+Djs	g6-446a73-rank3-regular-minor3	spatial	covered	solver_covered	
+D]w	g6-445d77-rank3-regular-minor1	spatial	covered	solver_covered	
+D]w	g6-445d77-rank3-regular-minor2	spatial	covered	solver_covered	
+D]w	g6-445d77-rank3-regular-minor3	spatial	covered	solver_covered	
+DF{	g6-44467b-rank3-exceptional-rankblock1-2-3	spatial	covered	solver_covered	
+DF{	g6-44467b-rank3-exceptional-rankblock1-2-4	spatial	covered	solver_covered	
+DF{	g6-44467b-rank3-exceptional-rankblock1-3-4	spatial	covered	solver_covered	
+DF{	g6-44467b-rank3-exceptional-rankblock2-3-4	spatial	covered	solver_covered	
+Djs	g6-446a73-rank3-exceptional-rankblock1-2-3	spatial	covered	solver_covered	
+Djs	g6-446a73-rank3-exceptional-rankblock1-2-4	spatial	covered	solver_covered	
+Djs	g6-446a73-rank3-exceptional-rankblock1-3-4	spatial	covered	solver_covered	
+Djs	g6-446a73-rank3-exceptional-rankblock2-3-4	spatial	covered	solver_covered	
+D]w	g6-445d77-rank3-exceptional-rankblock1-2-3	spatial	covered	solver_covered	
+D]w	g6-445d77-rank3-exceptional-rankblock1-2-4	spatial	covered	solver_covered	
+D]w	g6-445d77-rank3-exceptional-rankblock1-3-4	spatial	covered	solver_covered	
+D]w	g6-445d77-rank3-exceptional-rankblock2-3-4	spatial	covered	solver_covered	
+D]o	g6-445d6f-rank3-regular-minor1	spatial	covered	solver_covered	
+D]o	g6-445d6f-rank3-regular-minor2	spatial	covered	solver_covered	
+D]o	g6-445d6f-rank3-regular-minor3	spatial	covered	solver_covered	
+D]o	g6-445d6f-rank3-regular-minor4	spatial	covered	solver_covered	
+D`{	g6-44607b-rank3-regular-minor1	spatial	special_treatment_required	excluded_by_family_proposition	prop:family
+D`{	g6-44607b-rank3-regular-minor2	spatial	special_treatment_required	excluded_by_family_proposition	prop:family
+D`{	g6-44607b-rank3-regular-minor3	spatial	special_treatment_required	excluded_by_family_proposition	prop:family
+D`{	g6-44607b-rank3-regular-minor4	spatial	special_treatment_required	excluded_by_family_proposition	prop:family
+Dlc	g6-446c63-rank3-regular-minor1	spatial	covered	solver_covered	
+Dlc	g6-446c63-rank3-regular-minor2	spatial	covered	solver_covered	
+Dlc	g6-446c63-rank3-regular-minor3	spatial	covered	solver_covered	
+Dlc	g6-446c63-rank3-regular-minor4	spatial	covered	solver_covered	
+D]o	g6-445d6f-rank3-exceptional-rankblock1-2-3	spatial	covered	solver_covered	
+D]o	g6-445d6f-rank3-exceptional-rankblock1-2-4	spatial	covered	solver_covered	
+D]o	g6-445d6f-rank3-exceptional-rankblock1-3-4	spatial	covered	solver_covered	
+D]o	g6-445d6f-rank3-exceptional-rankblock2-3-4	spatial	covered	solver_covered	
+D`{	g6-44607b-rank3-exceptional-rankblock1-2-3	spatial	covered	excluded_by_family_proposition	prop:family
+D`{	g6-44607b-rank3-exceptional-rankblock1-2-4	spatial	covered	excluded_by_family_proposition	prop:family
+D`{	g6-44607b-rank3-exceptional-rankblock1-3-4	spatial	covered	excluded_by_family_proposition	prop:family
+D`{	g6-44607b-rank3-exceptional-rankblock2-3-4	spatial	covered	excluded_by_family_proposition	prop:family
+Dlc	g6-446c63-rank3-exceptional-rankblock1-2-3	spatial	covered	solver_covered	
+Dlc	g6-446c63-rank3-exceptional-rankblock1-2-4	spatial	covered	solver_covered	
+Dlc	g6-446c63-rank3-exceptional-rankblock1-3-4	spatial	covered	solver_covered	
+Dlc	g6-446c63-rank3-exceptional-rankblock2-3-4	spatial	covered	solver_covered	
+Dhc	g6-446863-rank3-regular-minor1	spatial	covered	solver_covered	
+Dhc	g6-446863-rank3-regular-minor2	spatial	covered	solver_covered	
+Dhc	g6-446863-rank3-regular-minor3	spatial	covered	solver_covered	
+Dhc	g6-446863-rank3-regular-minor4	spatial	covered	solver_covered	
+Dhc	g6-446863-rank3-regular-minor5	spatial	covered	solver_covered	
+Dhc	g6-446863-rank3-exceptional-rankblock1-2-3	spatial	covered	solver_covered	
+Dhc	g6-446863-rank3-exceptional-rankblock1-2-4	spatial	covered	solver_covered	
+Dhc	g6-446863-rank3-exceptional-rankblock1-3-4	spatial	covered	solver_covered	
+Dhc	g6-446863-rank3-exceptional-rankblock2-3-4	spatial	covered	solver_covered	

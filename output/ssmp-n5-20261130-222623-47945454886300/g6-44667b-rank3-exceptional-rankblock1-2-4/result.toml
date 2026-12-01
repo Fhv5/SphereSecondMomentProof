@@ -1,0 +1,17 @@
+algebra_method = "reduced_representation_v2"
+algebraic_status = "empty"
+basis = ["x2 - 6", "x1 - 6", "1"]
+elapsed_seconds = 0.03800010681152344
+engine = "spatial"
+graph6 = "Df{"
+graph_index = 18
+group = "g6-44667b-rank3-exceptional"
+jacobian_columns = []
+quotient_dimension = 0
+real_parameter_roots = 0
+real_system_roots = 0
+solutions = []
+spatial_rank_witness = [1, 2, 4]
+started = 1.796088433942e9
+status = "covered"
+total_parameter_roots = 0

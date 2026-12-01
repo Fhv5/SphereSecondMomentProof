@@ -1,0 +1,17 @@
+algebra_method = "reduced_representation_v2"
+algebraic_status = "empty"
+basis = ["6*x1 + x2*x3 - 6*x2 - 6*x3", "x1*x3 - 6*x1 + 6*x2 - 6*x3", "x1*x2 - 6*x1 - 6*x2 + 6*x3", "x3^2 - 12*x3", "x2^2 - 12*x2", "x1^2 - 12*x1", "x2^2*s - 12*x2*s + 1", "1", "x3", "x1"]
+elapsed_seconds = 0.03900003433227539
+engine = "spatial"
+graph6 = "DF{"
+graph_index = 9
+group = "g6-44467b-rank3-exceptional"
+jacobian_columns = []
+quotient_dimension = 0
+real_parameter_roots = 0
+real_system_roots = 0
+solutions = []
+spatial_rank_witness = [2, 3, 4]
+started = 1.796088436753e9
+status = "covered"
+total_parameter_roots = 0

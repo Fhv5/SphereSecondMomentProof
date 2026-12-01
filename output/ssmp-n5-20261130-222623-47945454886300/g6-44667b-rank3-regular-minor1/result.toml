@@ -1,0 +1,120 @@
+algebra_method = "reduced_representation_v2"
+algebraic_status = "finite"
+basis = ["x1 - x2", "x2*s - 6*s + 1//4", "x2^2 - 12*x2 + 12", "x2 + 96*s - 6", "s^2 - 1//384"]
+coordinate_denominator = "2*t"
+coordinate_numerators = ["12*t - 1//2", "12*t - 1//2", "2*t^2"]
+elapsed_seconds = 0.3190000057220459
+engine = "spatial"
+graph6 = "Df{"
+graph_index = 18
+group = "g6-44667b-rank3-regular"
+jacobian_columns = [1]
+parameter_polynomial = "t^2 - 1//384"
+quotient_dimension = 2
+real_parameter_roots = 2
+real_system_roots = 2
+representation_checks = "Forward equations and separator in Q[t]/P; reverse relations to quotient-dimension power modulo the original basis; algebraic parameter-root checks"
+separating_form = ["0", "0", "1"]
+spatial_rank_witness = []
+started = 1.796088432956e9
+status = "covered"
+total_parameter_roots = 2
+
+[[solutions]]
+status = "inadmissible"
+
+    [solutions.parameter]
+    enclosure = "[0.051031036307982877045776751556372737333 +/- 6.65e-40]"
+    minimal_polynomial = "384*t^2 - 1"
+    real_root_index = 2
+[[solutions]]
+configuration_key = "t - 4:1;t^2 - 12*t + 12:2;t^2 - 12*t + 12:2;t - 4:1;t - 4:1;t - 4:1;t - 4:1;t - 4:1;t - 4:1;t - 4:1"
+coordinates = [[{enclosure = "-1.00000000000000000000000000000000000000", minimal_polynomial = "t + 1", real_root_index = 1}, {enclosure = "[-1.19493829893763248798650250282699332053 +/- 8.95e-39]", minimal_polynomial = "25*t^4 - 42*t^2 + 9", real_root_index = 1}, {enclosure = "0", minimal_polynomial = "t", real_root_index = 1}], [{enclosure = "1.00000000000000000000000000000000000000", minimal_polynomial = "t - 1", real_root_index = 1}, {enclosure = "[-1.19493829893763248798650250282699332053 +/- 8.95e-39]", minimal_polynomial = "25*t^4 - 42*t^2 + 9", real_root_index = 1}, {enclosure = "0", minimal_polynomial = "t", real_root_index = 1}], [{enclosure = "0", minimal_polynomial = "t", real_root_index = 1}, {enclosure = "[1.95132607100433985434263256288857712498 +/- 7.38e-39]", minimal_polynomial = "25*t^4 - 112*t^2 + 64", real_root_index = 4}, {enclosure = "0", minimal_polynomial = "t", real_root_index = 1}], [{enclosure = "0", minimal_polynomial = "t", real_root_index = 1}, {enclosure = "[0.219275263435462560815186221382704758039 +/- 8.59e-40]", minimal_polynomial = "25*t^4 - 22*t^2 + 1", real_root_index = 3}, {enclosure = "1.00000000000000000000000000000000000000", minimal_polynomial = "t - 1", real_root_index = 1}], [{enclosure = "0", minimal_polynomial = "t", real_root_index = 1}, {enclosure = "[0.219275263435462560815186221382704758039 +/- 8.59e-40]", minimal_polynomial = "25*t^4 - 22*t^2 + 1", real_root_index = 3}, {enclosure = "-1.00000000000000000000000000000000000000", minimal_polynomial = "t + 1", real_root_index = 1}]]
+multiplier_directions = []
+rank = 3
+same_configuration_in_this_case = false
+status = "first_order_discarded"
+
+    [solutions.M]
+    enclosure = "[5.3797958971132712392789136298823565568 +/- 5.09e-38]"
+    minimal_polynomial = "5*t^2 - 44*t + 92"
+    real_root_index = 2
+
+    [[solutions.lambdas]]
+    enclosure = "[0.077525512860841095090135796264705430402 +/- 7.81e-40]"
+    minimal_polynomial = "40*t^2 - 16*t + 1"
+    real_root_index = 1
+    [[solutions.lambdas]]
+    enclosure = "[0.42247448713915890490986420373529456960 +/- 3.43e-39]"
+    minimal_polynomial = "40*t^2 - 24*t + 3"
+    real_root_index = 2
+    [[solutions.lambdas]]
+    enclosure = "[0.42247448713915890490986420373529456960 +/- 3.43e-39]"
+    minimal_polynomial = "40*t^2 - 24*t + 3"
+    real_root_index = 2
+    [[solutions.lambdas]]
+    enclosure = "[0.42247448713915890490986420373529456960 +/- 3.43e-39]"
+    minimal_polynomial = "40*t^2 - 24*t + 3"
+    real_root_index = 2
+    [[solutions.lambdas]]
+    enclosure = "[0.42247448713915890490986420373529456960 +/- 3.43e-39]"
+    minimal_polynomial = "40*t^2 - 24*t + 3"
+    real_root_index = 2
+    [[solutions.lambdas]]
+    enclosure = "[0.56329931618554520654648560498039275946 +/- 7.01e-39]"
+    minimal_polynomial = "15*t^2 - 12*t + 2"
+    real_root_index = 2
+    [[solutions.lambdas]]
+    enclosure = "[0.56329931618554520654648560498039275946 +/- 7.01e-39]"
+    minimal_polynomial = "15*t^2 - 12*t + 2"
+    real_root_index = 2
+    [[solutions.lambdas]]
+    enclosure = "[-0.204124145231931508183107006225490949330 +/- 8.12e-40]"
+    minimal_polynomial = "24*t^2 - 1"
+    real_root_index = 1
+
+    [solutions.parameter]
+    enclosure = "[-0.051031036307982877045776751556372737333 +/- 6.65e-40]"
+    minimal_polynomial = "384*t^2 - 1"
+    real_root_index = 1
+
+    [[solutions.squared_distances]]
+    enclosure = "4.00000000000000000000000000000000000000"
+    minimal_polynomial = "t - 4"
+    real_root_index = 1
+    [[solutions.squared_distances]]
+    enclosure = "[10.8989794855663561963945681494117827839 +/- 6.05e-38]"
+    minimal_polynomial = "t^2 - 12*t + 12"
+    real_root_index = 2
+    [[solutions.squared_distances]]
+    enclosure = "[10.8989794855663561963945681494117827839 +/- 6.05e-38]"
+    minimal_polynomial = "t^2 - 12*t + 12"
+    real_root_index = 2
+    [[solutions.squared_distances]]
+    enclosure = "4.00000000000000000000000000000000000000"
+    minimal_polynomial = "t - 4"
+    real_root_index = 1
+    [[solutions.squared_distances]]
+    enclosure = "4.00000000000000000000000000000000000000"
+    minimal_polynomial = "t - 4"
+    real_root_index = 1
+    [[solutions.squared_distances]]
+    enclosure = "4.00000000000000000000000000000000000000"
+    minimal_polynomial = "t - 4"
+    real_root_index = 1
+    [[solutions.squared_distances]]
+    enclosure = "4.00000000000000000000000000000000000000"
+    minimal_polynomial = "t - 4"
+    real_root_index = 1
+    [[solutions.squared_distances]]
+    enclosure = "4.00000000000000000000000000000000000000"
+    minimal_polynomial = "t - 4"
+    real_root_index = 1
+    [[solutions.squared_distances]]
+    enclosure = "4.00000000000000000000000000000000000000"
+    minimal_polynomial = "t - 4"
+    real_root_index = 1
+    [[solutions.squared_distances]]
+    enclosure = "4.00000000000000000000000000000000000000"
+    minimal_polynomial = "t - 4"
+    real_root_index = 1
