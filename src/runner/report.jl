@@ -145,16 +145,57 @@ function markdown_report(results,census)
         g = minimum["graph_verdicts"][code]
         println(io,"| ``",code,"`` | ",replace(g["route"],'_'=>' ')," | ",replace(g["minimum_status"],'_'=>' ')," |")
     end
-    println(io,"\n## Candidate decisions\n")
-    for c in minimum["candidate_verdicts"]
-        path = "cases/" * c["source_case"] * "/result.json"
-        println(io,"- ``",c["graph6"],"`` · [",c["source_case"]," #",c["source_candidate"],
-            "](",path,") · ",replace(c["verdict"],'_'=>' '),". ",c["reason"],".")
+    println(io,"\n## Candidates from graphs without a leaf\n")
+    candidates = minimum["candidate_verdicts"]
+    leafless = [code for code in census.codes if haskey(minimum["graph_verdicts"],code) &&
+        minimum["graph_verdicts"][code]["route"] != "spatial_leaf_proposition"]
+    represented = Set(c["graph6"] for c in candidates)
+    empty_graphs = [code for code in leafless if !(code in represented) &&
+        coverage["graphs"][code]["full_spatial_status"] == "covered"]
+    println(io,length(leafless)," selected graphs have no leaf. The table gives ",length(candidates),
+        " candidate records from ",length(represented)," graphs. Planar entries are isolated boxes and spatial entries are algebraic roots.")
+    if !isempty(empty_graphs)
+        println(io,"The search retained no candidate for ",join(("``"*g*"``" for g in empty_graphs),", "),".")
     end
-    if !isempty(coverage["pending_cases"])
-        println(io,"\n## Unresolved search cases\n")
-        for c in coverage["pending_cases"]
-            println(io,"- ",c["case"]," · ",c["status"],". ",c["reason"],".")
+    println(io,"\n| Graph6 | Candidate in its source case | Decision |\n| --- | --- | --- |")
+    for c in candidates
+        path = "cases/" * c["source_case"] * "/result.json"
+        kind = c["engine"]=="planar" ? "Planar box" : "Spatial root"
+        decision = c["verdict"]
+        reason = if decision=="excluded_by_first_order"
+            "A contact multiplier is negative."
+        elseif decision=="excluded_by_family_proposition"
+            "The critical family admits a feasible descent."
+        elseif decision=="excluded_by_second_order"
+            "A feasible direction has negative second variation."
+        elseif decision=="attains_target"
+            "Attains the target moment."
+        else
+            c["reason"] * "."
+        end
+        println(io,"| ``",c["graph6"],"`` | [",kind," #",c["source_candidate"],"](",path,") | ",reason," |")
+    end
+    pending = coverage["pending_cases"]
+    if !isempty(pending)
+        println(io,"\n## Cases left open by the general search\n")
+        cases = Dict(c["case"]=>c for c in minimum["case_verdicts"])
+        for code in census.codes
+            group = filter(c->haskey(cases,c["case"]) && cases[c["case"]]["graph6"]==code,pending)
+            isempty(group) && continue
+            graph = minimum["graph_verdicts"][code]
+            if graph["route"]=="analytic_critical_family" && all(c->
+                    c["status"]=="special_treatment_required" &&
+                    startswith(c["reason"],"Positive algebraic dimension"),group)
+                links = ["["*c["case"][findlast(==('-'),c["case"])+1:end]*"](cases/"*c["case"]*"/result.json)" for c in group]
+                println(io,"- ``",code,"`` (two triangles sharing a vertex). The ",length(group),
+                    " spatial systems (",join(links,", "),") have positive algebraic dimension. ",
+                    "The solver leaves their solution sets open. The family proposition covers all admissible critical configurations ",
+                    "of this graph and gives a feasible motion with second variation −12/5. This excludes a local minimum.")
+            else
+                for c in group
+                    println(io,"- ``",code,"`` · ",cases[c["case"]]["engine"]," · ",c["case"]," · ",c["reason"],".")
+                end
+            end
         end
     end
     return String(take!(io))

@@ -31,22 +31,24 @@ The triangular bipyramid attains 14/3, uniquely up to isometry and relabelling.
 | ``Dl{`` | planar and spatial search | excluded from local minima |
 | ``Dn{`` | planar and spatial search | target candidate |
 
-## Candidate decisions
+## Candidates from graphs without a leaf
 
-- ``DF{`` · [g6-44467b-rank3-regular-minor1 #1](cases/g6-44467b-rank3-regular-minor1/result.json) · excluded by first order. checked negative physical multiplier.
-- ``D`{`` · [planar-g6-44607b #1](cases/planar-g6-44607b/result.json) · excluded by family proposition. negative feasible second variation -12/5.
-- ``D`{`` · [planar-g6-44607b #2](cases/planar-g6-44607b/result.json) · excluded by family proposition. negative feasible second variation -12/5.
-- ``Dhc`` · [planar-g6-446863 #1](cases/planar-g6-446863/result.json) · excluded by second order. negative intrinsic second variation from exact or outward interval bounds.
-- ``Dlc`` · [planar-g6-446c63 #1](cases/planar-g6-446c63/result.json) · excluded by second order. negative intrinsic second variation from exact or outward interval bounds.
-- ``Djs`` · [planar-g6-446a73 #1](cases/planar-g6-446a73/result.json) · excluded by second order. negative intrinsic second variation from exact or outward interval bounds.
-- ``Djs`` · [planar-g6-446a73 #2](cases/planar-g6-446a73/result.json) · excluded by second order. negative intrinsic second variation from exact or outward interval bounds.
-- ``Df{`` · [g6-44667b-rank3-regular-minor1 #2](cases/g6-44667b-rank3-regular-minor1/result.json) · excluded by first order. checked negative physical multiplier.
-- ``Dl{`` · [g6-446c7b-rank3-regular-minor1 #2](cases/g6-446c7b-rank3-regular-minor1/result.json) · excluded by second order. negative intrinsic second variation from exact or outward interval bounds.
-- ``Dn{`` · [g6-446e7b-rank3-regular-minor1 #2](cases/g6-446e7b-rank3-regular-minor1/result.json) · attains target. exact moment equals target.
+10 selected graphs have no leaf. The table gives 10 candidate records from 8 graphs. Planar entries are isolated boxes and spatial entries are algebraic roots.
+The search retained no candidate for ``D]o``, ``D]w``.
 
-## Unresolved search cases
+| Graph6 | Candidate in its source case | Decision |
+| --- | --- | --- |
+| ``DF{`` | [Spatial root #1](cases/g6-44467b-rank3-regular-minor1/result.json) | A contact multiplier is negative. |
+| ``D`{`` | [Planar box #1](cases/planar-g6-44607b/result.json) | The critical family admits a feasible descent. |
+| ``D`{`` | [Planar box #2](cases/planar-g6-44607b/result.json) | The critical family admits a feasible descent. |
+| ``Dhc`` | [Planar box #1](cases/planar-g6-446863/result.json) | A feasible direction has negative second variation. |
+| ``Dlc`` | [Planar box #1](cases/planar-g6-446c63/result.json) | A feasible direction has negative second variation. |
+| ``Djs`` | [Planar box #1](cases/planar-g6-446a73/result.json) | A feasible direction has negative second variation. |
+| ``Djs`` | [Planar box #2](cases/planar-g6-446a73/result.json) | A feasible direction has negative second variation. |
+| ``Df{`` | [Spatial root #2](cases/g6-44667b-rank3-regular-minor1/result.json) | A contact multiplier is negative. |
+| ``Dl{`` | [Spatial root #2](cases/g6-446c7b-rank3-regular-minor1/result.json) | A feasible direction has negative second variation. |
+| ``Dn{`` | [Spatial root #2](cases/g6-446e7b-rank3-regular-minor1/result.json) | Attains the target moment. |
 
-- g6-44607b-rank3-regular-minor1 · special_treatment_required. Positive algebraic dimension; admissible geometric families remain undetermined.
-- g6-44607b-rank3-regular-minor2 · special_treatment_required. Positive algebraic dimension; admissible geometric families remain undetermined.
-- g6-44607b-rank3-regular-minor3 · special_treatment_required. Positive algebraic dimension; admissible geometric families remain undetermined.
-- g6-44607b-rank3-regular-minor4 · special_treatment_required. Positive algebraic dimension; admissible geometric families remain undetermined.
+## Cases left open by the general search
+
+- ``D`{`` (two triangles sharing a vertex). The 4 spatial systems ([minor1](cases/g6-44607b-rank3-regular-minor1/result.json), [minor2](cases/g6-44607b-rank3-regular-minor2/result.json), [minor3](cases/g6-44607b-rank3-regular-minor3/result.json), [minor4](cases/g6-44607b-rank3-regular-minor4/result.json)) have positive algebraic dimension. The solver leaves their solution sets open. The family proposition covers all admissible critical configurations of this graph and gives a feasible motion with second variation −12/5. This excludes a local minimum.

@@ -19,6 +19,8 @@ julia --startup-file=no --project=. scripts/run_analysis.jl --n=5 --mode=both --
 
 ## Results
 
+[Published five-sphere report](output/ssmp-n5-20261202-163711-27892249472800/summary.md) · [Machine-readable results](output/ssmp-n5-20261202-163711-27892249472800/results.json). The run used commit `b9976b8`.
+
 Each run writes to a separate directory under `output/`. The computed results are rendered independently as `results.json` and `summary.md`. The summary reports graph and candidate decisions and any unresolved cases. The JSON also contains coverage, local classification and the equality decision. Rational endpoints use decimal integer strings in `numerator` and `denominator`. Algebraic values are identified by their minimal polynomial and real root index.
 
 `run.json` records settings and input hashes. `plan.json` lists jobs. The `cases/` directory contains per-case results and spatial equations. `evidence-manifest.json` records hashes of these outputs. Worker logs and queues are operational records.
