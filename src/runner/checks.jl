@@ -6,23 +6,26 @@ function planning_checks(output)
         all_options=ssmp_options(["--mode=both","--graphs=all","--output=$output"])
         census,jobs=ssmp_plan(all_options)
         @test length(census.selected)==20
-        @test length(census.indices)==10
+        @test length(census.indices)==9
         @test length(census.leaves)==10
         census_check=five_sphere_census_exhaustion(census)
         @test census_check["checked"]
         @test census_check["nine_contact_seed_graph6"]=="Dn{"
         @test all(leaf -> leaf["minimum_candidates_exhausted"] && leaf["witness_checked"] &&
             leaf["bounds_checked"],census.leaves)
-        @test count(j -> j["engine"]=="planar",jobs)==10
-        @test count(j -> j["engine"]=="spatial",jobs)==71
+        @test count(j -> j["engine"]=="planar",jobs)==9
+        @test count(j -> j["engine"]=="spatial",jobs)==63
+        @test Set(j["graph6"] for j in jobs)==Set(census.codes[census.indices])
         @test all(j -> startswith(j["name"],"planar-g6-") || startswith(j["name"],"g6-"),jobs)
         @test all(j -> j["engine"]!="spatial" || j["rank"]==3,jobs)
         @test count(i -> planar_obstruction(census.graphs[i])!==nothing,census.indices)==6
-        family_index=only(i for i in census.indices if census.codes[i]=="D`{")
-        family_witness=family_graph_witness(census.graphs[family_index])
-        @test family_witness!==nothing
+        family=only(census.family_exclusions)
+        @test family["graph6"]=="D`{"
+        family_witness=family["structural_witness"]
         @test family_witness["checked_pattern"]=="universal vertex and two disjoint outer contacts"
-        @test count(i -> family_graph_witness(census.graphs[i])!==nothing,census.indices)==1
+        @test all(i -> isnothing(family_graph_witness(census.graphs[i])),census.indices)
+        relabelled=GraphInput.graph_from_edges(5,[(1,2),(1,3),(1,4),(1,5),(2,5),(3,4)])
+        @test family_graph_witness(relabelled)["central_vertex"]==1
         @test moment_verdict(Dict("lower"=>rational_record(47//10),"upper"=>rational_record(24//5)))["relation"]=="strictly_above"
         @test moment_verdict(Dict("lower"=>rational_record(14//3),"upper"=>rational_record(14//3)))["relation"]=="inconclusive"
         @test moment_verdict(Dict("minimal_polynomial"=>"3*t - 14","real_root_index"=>1))["relation"]=="equal"
@@ -31,9 +34,9 @@ function planning_checks(output)
         moment_candidate=Dict("source_case"=>"check","source_candidate"=>1,
             "status"=>"candidate","M"=>Dict("lower"=>rational_record(5//1),"upper"=>rational_record(5//1)),
             "second_order"=>Dict("status"=>"negative_direction"))
-        @test candidate_minimum_verdict("Dhc","planar",moment_candidate,nothing)["verdict"]=="excluded_by_second_order"
+        @test candidate_minimum_verdict("Dhc","planar",moment_candidate)["verdict"]=="excluded_by_second_order"
         delete!(moment_candidate,"second_order")
-        @test candidate_minimum_verdict("Dhc","planar",moment_candidate,nothing)["verdict"]=="unresolved"
+        @test candidate_minimum_verdict("Dhc","planar",moment_candidate)["verdict"]=="unresolved"
         @test haskey(ssmp_identity(),"data/exact/triangular-bipyramid.json")
         for index in census.indices
             obstruction=planar_obstruction(census.graphs[index])
@@ -61,16 +64,26 @@ function planning_checks(output)
         leaf_census,leaf_jobs=ssmp_plan(leaves_only)
         @test isempty(leaf_jobs)
         @test ssmp_summary(leaves_only,leaf_census,leaf_jobs,Dict())["full_selected_graphs_in_3d"]
-        family_only=ssmp_options(["--mode=both","--graphs=D`{","--output=$output"])
-        selected_family,family_jobs=ssmp_plan(family_only)
-        family_records=Dict(j["name"]=>Dict{String,Any}("status"=>"special_treatment_required",
-            "solutions"=>Dict{String,Any}[]) for j in family_jobs)
-        family_summary=ssmp_summary(family_only,selected_family,family_jobs,family_records)
-        family_minimum=minimum_verdicts(family_only,selected_family,family_jobs,family_records,family_summary)
-        @test family_summary["selected_mode_status"]=="unresolved"
-        @test family_minimum["graph_verdicts"]["D`{"]["minimum_status"]=="excluded_from_local_minima"
-        @test all(c->c["citation"]==FAMILY_PROPOSITION,family_minimum["case_verdicts"])
-        @test family_minimum["connected_minimum_status"]=="unresolved"
+        for mode in ("planar","spatial","both")
+            options=merge(all_options,(;mode,selection="D`{"))
+            selected,planned=ssmp_plan(options)
+            @test isempty(planned)
+            @test all(q->isempty(q["jobs"]),ssmp_queues(planned,2,mode))
+            summary=ssmp_summary(options,selected,planned,Dict())
+            @test summary["covered_cases"]==summary["expected_cases"]==1
+            @test summary["covered_search_cases"]==summary["expected_search_cases"]==0
+            @test isempty(summary["pending_cases"]) && summary["full_selected_graphs_in_3d"]
+            minimum=minimum_verdicts(options,selected,planned,Dict(),summary)
+            verdict=minimum["graph_verdicts"]["D`{"]
+            @test verdict==family && verdict["minimum_status"]=="excluded_from_local_minima"
+            @test verdict["citation"]==FAMILY_PROPOSITION
+            @test read_rational(verdict["feasible_second_variation"])==-12//5
+            @test isempty(minimum["case_verdicts"]) && isempty(minimum["candidate_verdicts"])
+            @test minimum["connected_minimum_status"]=="unresolved"
+            report=markdown_report(Dict("coverage"=>summary,"minimum"=>minimum),selected)
+            @test occursin("1 by Proposition 9.3",report) && occursin("-12/5",report)
+            @test !occursin("cases/",report)
+        end
         target_source=Dict{String,Any}("source_case"=>"checked-target","source_candidate"=>1,
             "status"=>"candidate","rank"=>3,"configuration_key"=>"exact-distance-key",
             "second_order"=>Dict("status"=>"rolling_rigid"),

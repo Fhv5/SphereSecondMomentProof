@@ -70,6 +70,7 @@ function ssmp_summary(options,census,jobs,records)
     pending=[Dict("case"=>job["name"],"status"=>get(get(records,job["name"],Dict()),"status","not_attempted"),
         "reason"=>get(get(records,job["name"],Dict()),"reason","Pending or unattempted computation"))
         for job in jobs if get(get(records,job["name"],Dict()),"status","")!="covered"]
+    covered_search_cases=length(jobs)-length(pending)
     for leaf in census.leaves
         graphs[leaf["graph6"]]=Dict("graph6"=>leaf["graph6"],"disposition"=>leaf["status"],
             "full_spatial_status"=>get(leaf,"minimum_candidates_exhausted",false) ? "covered" : "unresolved",
@@ -77,12 +78,18 @@ function ssmp_summary(options,census,jobs,records)
         get(leaf,"minimum_candidates_exhausted",false) || push!(pending,Dict("case"=>leaf["graph6"],
             "status"=>leaf["status"],"reason"=>"Leaf exclusion lacks a checked structural witness"))
     end
+    for exclusion in census.family_exclusions
+        code=exclusion["graph6"]
+        graphs[code]=Dict("graph6"=>code,"full_spatial_status"=>"covered",
+            "disposition"=>"excluded_by_family_proposition","family_exclusion"=>exclusion)
+    end
+    expected=length(jobs)+length(census.leaves)+length(census.family_exclusions)
     return Dict("mode"=>options.mode,"sphere_count"=>5,"selection"=>options.selection,
         "selected_mode_status"=>isempty(pending) ? "covered" : "unresolved",
         "full_selected_graphs_in_3d"=>isempty(pending) && (options.mode=="both" || isempty(census.indices)),
-        "scope"=>"Selected connected five-sphere graphs; leaf exclusion and requested dimension branches",
-        "expected_cases"=>length(jobs)+length(census.leaves),
-        "covered_cases"=>length(jobs)+length(census.leaves)-length(pending),
+        "scope"=>"Structural exclusions and requested search cases for selected connected five-sphere graphs",
+        "expected_cases"=>expected,"covered_cases"=>expected-length(pending),
+        "expected_search_cases"=>length(jobs),"covered_search_cases"=>covered_search_cases,
         "graphs"=>graphs,"pending_cases"=>pending,"leaf_graphs"=>census.leaves,
         "planar_scope"=>"Minimum candidates; nonnegative-multiplier feasibility during search",
         "spatial_scope"=>"Algebraic critical configurations followed by physical first order")
@@ -131,7 +138,21 @@ function markdown_report(results,census)
     minimum = results["minimum"]
     io = IOBuffer()
     println(io,"# Five-sphere second moment\n")
-    println(io,"General search coverage: ",coverage["covered_cases"],"/",coverage["expected_cases"],".")
+    if haskey(coverage,"expected_search_cases")
+        leaf_count=count(leaf->leaf["minimum_candidates_exhausted"],coverage["leaf_graphs"])
+        families=[g for g in values(minimum["graph_verdicts"]) if g["route"]=="analytic_critical_family"]
+        println(io,"Graphs excluded before search: ",leaf_count," by the leaf proposition and ",
+            length(families)," by Proposition 9.3.")
+        for g in families
+            curvature=read_rational(g["feasible_second_variation"])
+            println(io,"Graph ``",g["graph6"],"`` consists of two triangles sharing a vertex. ",
+                "Every admissible critical configuration admits a feasible motion with second variation ",
+                numerator(curvature),"/",denominator(curvature),".")
+        end
+        println(io,"\nSearch cases completed: ",coverage["covered_search_cases"],"/",coverage["expected_search_cases"],".")
+    else
+        println(io,"General search coverage: ",coverage["covered_cases"],"/",coverage["expected_cases"],".")
+    end
     println(io,"\nConnected local minimum classification: ",replace(minimum["connected_local_classification"],'_'=>' '),".")
     println(io,"\nGlobal minimum: ",replace(minimum["global_result_status"],'_'=>' '),".")
     if minimum["equality_status"]=="unique_triangular_bipyramid_orbit"
@@ -145,19 +166,23 @@ function markdown_report(results,census)
         g = minimum["graph_verdicts"][code]
         println(io,"| ``",code,"`` | ",replace(g["route"],'_'=>' ')," | ",replace(g["minimum_status"],'_'=>' ')," |")
     end
-    println(io,"\n## Candidates from graphs without a leaf\n")
+    println(io,"\n## Candidates from the search\n")
     candidates = minimum["candidate_verdicts"]
-    leafless = [code for code in census.codes if haskey(minimum["graph_verdicts"],code) &&
-        minimum["graph_verdicts"][code]["route"] != "spatial_leaf_proposition"]
+    searched = Set(c["graph6"] for c in minimum["case_verdicts"])
     represented = Set(c["graph6"] for c in candidates)
-    empty_graphs = [code for code in leafless if !(code in represented) &&
+    empty_graphs = [code for code in census.codes if code in searched && !(code in represented) &&
         coverage["graphs"][code]["full_spatial_status"] == "covered"]
-    println(io,length(leafless)," selected graphs have no leaf. The table gives ",length(candidates),
-        " candidate records from ",length(represented)," graphs. Planar entries are isolated boxes and spatial entries are algebraic roots.")
+    println(io,"Graphs assigned to search: ",length(searched),". Candidate records: ",length(candidates),
+        " from ",length(represented)," graphs.")
+    if !isempty(candidates)
+        println(io,"Planar entries are isolated boxes and spatial entries are algebraic roots.")
+    end
     if !isempty(empty_graphs)
         println(io,"The search retained no candidate for ",join(("``"*g*"``" for g in empty_graphs),", "),".")
     end
-    println(io,"\n| Graph6 | Candidate in its source case | Decision |\n| --- | --- | --- |")
+    if !isempty(candidates)
+        println(io,"\n| Graph6 | Candidate in its source case | Decision |\n| --- | --- | --- |")
+    end
     for c in candidates
         path = "cases/" * c["source_case"] * "/result.json"
         kind = c["engine"]=="planar" ? "Planar box" : "Spatial root"

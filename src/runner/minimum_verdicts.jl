@@ -3,7 +3,6 @@ const TARGET_GRAPH = GraphInput.decode_graph6(TARGET_REFERENCE["graph6"])
 TARGET_GRAPH.n == TARGET_REFERENCE["sphere_count"] == 5 && length(TARGET_GRAPH.edges) == 9 ||
     error("Expected the five-vertex triangular bipyramid contact graph")
 const FIVE_SPHERE_TARGET = read_rational(TARGET_REFERENCE["moment"])
-const FAMILY_PROPOSITION="prop:family"
 
 function five_sphere_census_exhaustion(census)
     edges=[(i,j) for j in 2:5 for i in 1:j-1]
@@ -25,20 +24,6 @@ function five_sphere_census_exhaustion(census)
         "nine_contact_seed_graph6"=>length(seed)==1 ? only(seed) : "unresolved",
         "geometric_argument"=>"K5 Gram-rank obstruction and full-rank triangular-bipyramid contact-distance submersion",
         "citation"=>"prop:census")
-end
-
-function family_graph_witness(graph)
-    graph.n==5 || return nothing
-    A=GraphInput.contact_adjacency(graph)
-    for center in 1:5
-        outer=[v for v in 1:5 if v!=center]
-        all(A[center,v] for v in outer) || continue
-        pairs=[[u,v] for (i,u) in enumerate(outer) for v in outer[i+1:end] if A[u,v]]
-        length(pairs)==2 && length(unique(v for pair in pairs for v in pair))==4 || continue
-        return Dict("central_vertex"=>center,"outer_contact_pairs"=>pairs,
-            "checked_pattern"=>"universal vertex and two disjoint outer contacts")
-    end
-    return nothing
 end
 
 function exact_linear_root(record)
@@ -78,17 +63,11 @@ function moment_verdict(record,target=FIVE_SPHERE_TARGET)
     return Dict("relation"=>"inconclusive","comparison_basis"=>"unsupported_moment_representation")
 end
 
-function candidate_minimum_verdict(graph6,engine,candidate,family)
+function candidate_minimum_verdict(graph6,engine,candidate)
     record=Dict{String,Any}("graph6"=>graph6,"engine"=>engine,
         "source_case"=>candidate["source_case"],"source_candidate"=>candidate["source_candidate"],
         "search_status"=>candidate["status"],
         "second_order"=>get(candidate,"second_order",Dict("status"=>"not_performed")))
-    if family!==nothing
-        record["verdict"]="excluded_by_family_proposition"
-        record["reason"]="negative feasible second variation -12/5"
-        record["citation"]=FAMILY_PROPOSITION
-        return record
-    end
     if candidate["status"]=="first_order_discarded"
         record["verdict"]="excluded_by_first_order"
         record["reason"]="checked negative physical multiplier"
@@ -161,14 +140,10 @@ function minimum_verdicts(options,census,jobs,records,summary)
     case_records=Dict{String,Any}[]
     for job in jobs
         source=get(records,job["name"],Dict())
-        family=family_graph_witness(census.graphs[job["graph_index"]])
-        minimum_status=family===nothing ?
-            (get(source,"status","")=="covered" ? "solver_covered" : "unresolved") :
-            "excluded_by_family_proposition"
+        minimum_status=get(source,"status","")=="covered" ? "solver_covered" : "unresolved"
         case_record=Dict{String,Any}("graph6"=>job["graph6"],"case"=>job["name"],
             "engine"=>job["engine"],"solver_status"=>get(source,"status","not_attempted"),
             "minimum_status"=>minimum_status)
-        family!==nothing && (case_record["citation"]=FAMILY_PROPOSITION)
         push!(case_records,case_record)
     end
     for index in census.selected
@@ -181,18 +156,12 @@ function minimum_verdicts(options,census,jobs,records,summary)
                 "citation"=>"prop:leaves","structural_witness"=>graph["leaf"])
             continue
         end
-        family=family_graph_witness(census.graphs[index])
-        for engine in ("planar","spatial"),candidate in graph["branches"][engine]["candidates"]
-            push!(candidate_records,candidate_minimum_verdict(graph6,engine,candidate,family))
-        end
-        if family!==nothing
-            graph_records[graph6]=Dict("graph6"=>graph6,"route"=>"analytic_critical_family",
-                "minimum_status"=>"excluded_from_local_minima",
-                "citation"=>FAMILY_PROPOSITION,
-                "reason"=>"complete admissible critical family; feasible second variation -12/5",
-                "family_moment"=>rational_record(8//1),"structural_witness"=>family,
-                "general_solver_status"=>graph["full_spatial_status"])
+        if haskey(graph,"family_exclusion")
+            graph_records[graph6]=graph["family_exclusion"]
             continue
+        end
+        for engine in ("planar","spatial"),candidate in graph["branches"][engine]["candidates"]
+            push!(candidate_records,candidate_minimum_verdict(graph6,engine,candidate))
         end
         own=[c for c in candidate_records if c["graph6"]==graph6]
         covered=graph["full_spatial_status"]=="covered"

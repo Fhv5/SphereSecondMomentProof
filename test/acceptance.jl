@@ -14,18 +14,20 @@ using SphereSecondMomentProof, JSON3, Test
     @test count(g->g["route"]=="spatial_leaf_proposition" && g["minimum_status"]=="excluded_from_local_minima",values(graphs))==10
     @test graphs["Dn{"]["minimum_status"]=="target_candidate"
     @test count(g->g["minimum_status"]=="excluded_from_local_minima",values(graphs))==19
-    @test length(minimum["case_verdicts"])==81
-    @test coverage["covered_cases"]==87
-    @test coverage["expected_cases"]==91
-    @test length(coverage["pending_cases"])==4
-    @test all(c->c["status"]=="special_treatment_required" && occursin("Positive algebraic dimension",c["reason"]),coverage["pending_cases"])
+    @test graphs["D`{"]["route"]=="analytic_critical_family"
+    @test graphs["D`{"]["general_solver_status"]=="not_required"
+    @test length(minimum["case_verdicts"])==72
+    @test length(Set(c["graph6"] for c in minimum["case_verdicts"]))==9
+    @test all(c->c["graph6"]!="D`{",minimum["case_verdicts"])
+    @test coverage["covered_cases"]==coverage["expected_cases"]==83
+    @test coverage["covered_search_cases"]==coverage["expected_search_cases"]==72
+    @test isempty(coverage["pending_cases"])
     candidates = minimum["candidate_verdicts"]
     @test all(c->c["verdict"]!="excluded_by_moment",candidates)
     @test sort([c["graph6"] for c in candidates if c["verdict"]=="excluded_by_first_order"]) == ["DF{","Df{"]
     @test [c["graph6"] for c in candidates if c["verdict"]=="attains_target"] == ["Dn{"]
-    family = filter(c->c["verdict"]=="excluded_by_family_proposition",candidates)
-    @test length(family)==2
-    @test all(c->c["engine"]=="planar" && c["search_status"]=="first_order_pending",family)
+    @test length(candidates)==8
+    @test all(c->c["graph6"]!="D`{",candidates)
     negative = filter(c->c["verdict"]=="excluded_by_second_order",candidates)
     @test sort([(c["graph6"],c["source_candidate"]) for c in negative]) ==
         sort([("Dhc",1),("Dlc",1),("Djs",1),("Djs",2),("Dl{",2)])

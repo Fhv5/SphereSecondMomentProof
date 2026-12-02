@@ -18,7 +18,8 @@ function prepare_ssmp(options)
         file="queue-$(queue["engine"])-$(queue["slot"]).json"
         save_record(joinpath(options.output,file),queue)
     end
-    save_record(joinpath(options.output,"plan.json"),Dict("jobs"=>jobs,"queues"=>queues,"leaf_graphs"=>census.leaves))
+    save_record(joinpath(options.output,"plan.json"),Dict("jobs"=>jobs,"queues"=>queues,
+        "leaf_graphs"=>census.leaves,"family_exclusions"=>census.family_exclusions))
     return nothing
 end
 

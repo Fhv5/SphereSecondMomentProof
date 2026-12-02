@@ -37,6 +37,22 @@ function ssmp_options(arguments)
         resume=values["resume"]=="true",engine=values["engine"],action=values["action"])
 end
 
+const FAMILY_PROPOSITION="prop:family"
+
+function family_graph_witness(graph)
+    graph.n==5 || return nothing
+    A=GraphInput.contact_adjacency(graph)
+    for center in 1:5
+        outer=[v for v in 1:5 if v!=center]
+        all(A[center,v] for v in outer) || continue
+        pairs=[[u,v] for (i,u) in enumerate(outer) for v in outer[i+1:end] if A[u,v]]
+        length(pairs)==2 && length(unique(v for pair in pairs for v in pair))==4 || continue
+        return Dict("central_vertex"=>center,"outer_contact_pairs"=>pairs,
+            "checked_pattern"=>"universal vertex and two disjoint outer contacts")
+    end
+    return nothing
+end
+
 function ssmp_census(selection)
     codes=filter(!isempty,strip.(readlines(joinpath(WORKSPACE,"data/census/5spheres.g6"))))
     graphs=GraphInput.decode_graph6.(codes)
@@ -46,11 +62,23 @@ function ssmp_census(selection)
     !isempty(selected_codes) && length(unique(selected_codes))==length(selected_codes) &&
         all(code -> code in codes,selected_codes) || error("Select unique graph6 codes from the five-sphere census")
     selected=findall(code -> code in selected_codes,codes)
-    indices=intersect(selected,leafless)
     leaf_indices=setdiff(selected,leafless)
     leaves=[FiveSphereLeafExhaustion.leaf_result(graphs[i],codes[i],GraphInput.degree,
         GraphInput.contact_adjacency(graphs[i]),GraphInput.is_connected) for i in leaf_indices]
-    return (;codes,graphs,indices,selected,leaf_indices,leaves)
+    indices=Int[]
+    family_exclusions=Dict{String,Any}[]
+    for i in intersect(selected,leafless)
+        witness=family_graph_witness(graphs[i])
+        if isnothing(witness)
+            push!(indices,i)
+        else
+            push!(family_exclusions,Dict("graph6"=>codes[i],"route"=>"analytic_critical_family",
+                "minimum_status"=>"excluded_from_local_minima","citation"=>FAMILY_PROPOSITION,
+                "structural_witness"=>witness,"family_moment"=>rational_record(8//1),
+                "feasible_second_variation"=>rational_record(-12//5),"general_solver_status"=>"not_required"))
+        end
+    end
+    return (;codes,graphs,indices,selected,leaf_indices,leaves,family_exclusions)
 end
 
 function planar_obstruction(graph)

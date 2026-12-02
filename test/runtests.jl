@@ -14,3 +14,10 @@ using SphereSecondMomentProof,Test
     @test_throws ArgumentError run_ssmp(mode=:invalid,action=:plan)
     @test_throws ArgumentError run_ssmp(action=:invalid)
 end
+
+module PlanningTests
+include("../src/runner/input.jl")
+include("../src/runner/report.jl")
+include("../src/runner/checks.jl")
+mktempdir(planning_checks,mkpath(joinpath(WORKSPACE,"output")))
+end
