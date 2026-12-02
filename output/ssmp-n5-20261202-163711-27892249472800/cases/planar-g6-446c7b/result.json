@@ -1,0 +1,1 @@
+{"graph_index":19,"graph6":"Dl{","status":"covered","planar_obstruction":{"centers":[1,3],"common_neighbors":[2,4,5],"reason":"Two distinct planar centers have at most two common distance-two centers"},"started":1.796240290872e9,"solutions":[],"elapsed_seconds":0.0,"engine":"planar"}
