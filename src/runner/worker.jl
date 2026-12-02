@@ -4,7 +4,6 @@ include("../spatial/shared/process_limits.jl")
 using LinearAlgebra
 const OPTIONS=ssmp_options(ARGS)
 
-# Apply one-thread, below-normal-priority and hard private-memory limits to this worker.
 function worker_resources()
     BLAS.set_num_threads(1)
     Sys.iswindows() || return nothing
@@ -20,14 +19,14 @@ end
 const MEMORY_JOB=worker_resources()
 mkpath(OPTIONS.output)
 check_ssmp_identity(OPTIONS)
-const ACTIVE_PATH=joinpath(OPTIONS.output,"active-$(OPTIONS.engine)-$(OPTIONS.slot).toml")
+const ACTIVE_PATH=joinpath(OPTIONS.output,"active-$(OPTIONS.engine)-$(OPTIONS.slot).json")
 save_record(ACTIVE_PATH,Dict("phase"=>"loading_dependencies","started"=>time()))
 ENV["SSMP_STAGE_DIRECTORY"]=joinpath(OPTIONS.output,"stage-$(OPTIONS.engine)-$(OPTIONS.slot)")
 mkpath(ENV["SSMP_STAGE_DIRECTORY"])
 println("Worker $(OPTIONS.slot): engine=$(OPTIONS.engine); one compute thread")
 flush(stdout)
 if OPTIONS.engine=="planar"
-    save_text(joinpath(ENV["SSMP_STAGE_DIRECTORY"],"stage.txt"),"loading_ArbNumerics")
+    save_record(joinpath(ENV["SSMP_STAGE_DIRECTORY"],"stage.json"),Dict("stage"=>"loading_ArbNumerics"))
     include("../planar/engine.jl")
     include("../planar/second_order.jl")
     include("../planar/planar.jl")
@@ -35,23 +34,21 @@ else
     include("../spatial/minors/spatial_search.jl")
 end
 
-# Adapt a saved spatial queue entry to the unchanged algebraic worker interface.
 function spatial_job(job)
     return (;index=job["graph_index"],code=job["graph6"],rank=3,pivot=Int.(job["pivot"]),
         kind=job["kind"],columns=Int.(job["columns"]),rank_witness=Int.(job["rank_witness"]),
         group=job["group"],name=job["name"])
 end
 
-# Process a homogeneous queue and preserve unfinished or special cases in its output.
 function ssmp_worker(options)
-    queue=read_record(joinpath(options.output,"queue-$(options.engine)-$(options.slot).toml"))
+    queue=read_record(joinpath(options.output,"queue-$(options.engine)-$(options.slot).json"))
     for job in queue["jobs"]
         isfile(joinpath(options.output,"stop.request")) && break
-        directory=joinpath(options.output,job["name"])
-        path=joinpath(directory,"result.toml")
+        directory=joinpath(options.output,"cases",job["name"])
+        path=joinpath(directory,"result.json")
         prior=isfile(path) ? read_record(path) : Dict()
         if options.resume && get(prior,"status","") in ("covered","special_treatment_required")
-            println("$(job["name"]): reusing compatible own-run result ($(prior["status"]))")
+            println("$(job["name"]): reusing completed case")
             continue
         end
         started=time()

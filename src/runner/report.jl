@@ -1,4 +1,4 @@
-# Preserve exact algebraic objects and outward intervals in the same candidate report.
+# Graph and candidate results.
 include("minimum_verdicts.jl")
 
 function ssmp_candidate(engine,solution,case_name,index)
@@ -14,7 +14,6 @@ function ssmp_candidate(engine,solution,case_name,index)
         "multiplier_directions"=>get(solution,"multiplier_directions",[]))
 end
 
-# Aggregate selected branches without confusing a one-dimension result with full spatial coverage.
 function ssmp_summary(options,census,jobs,records)
     graphs=Dict{String,Any}()
     for index in census.indices
@@ -32,7 +31,11 @@ function ssmp_summary(options,census,jobs,records)
                 result=get(records,job["name"],Dict())
                 get(result,"status","")=="covered" || push!(pending,job["name"])
                 for (number,solution) in enumerate(get(result,"solutions",[]))
-                    engine=="spatial" && !haskey(solution,"configuration_key") && continue
+                    if engine=="spatial" && !haskey(solution,"configuration_key")
+                        solution["status"] in ("inadmissible","not_critical") ||
+                            error("Missing spatial configuration key in $(job["name"])")
+                        continue
+                    end
                     candidate=ssmp_candidate(engine,solution,job["name"],number)
                     if engine=="spatial"
                         key=candidate["configuration_key"]
@@ -81,128 +84,78 @@ function ssmp_summary(options,census,jobs,records)
         "expected_cases"=>length(jobs)+length(census.leaves),
         "covered_cases"=>length(jobs)+length(census.leaves)-length(pending),
         "graphs"=>graphs,"pending_cases"=>pending,"leaf_graphs"=>census.leaves,
-        "second_order"=>"attempted_per_candidate","special_family_analysis"=>"not_performed",
-        "moment_comparison"=>"not_performed",
         "planar_scope"=>"Minimum candidates; nonnegative-multiplier feasibility during search",
         "spatial_scope"=>"Algebraic critical configurations followed by physical first order")
 end
 
-# Save a unified report and retain interrupted, unsupported and special cases as unresolved.
 function write_ssmp_report(options)
     check_ssmp_identity(options)
     census,jobs=ssmp_plan(options)
     records=Dict{String,Any}()
     for job in jobs
-        path=joinpath(options.output,job["name"],"result.toml")
+        path=joinpath(options.output,"cases",job["name"],"result.json")
         isfile(path) || continue
         record=read_record(path)
         if get(record,"status","")=="running"
             record["status"]="unresolved"
             record["reason"]="Worker ended before completing this case"
             for file in readdir(options.output)
-                startswith(file,"active-$(job["engine"])-") && endswith(file,".toml") || continue
+                startswith(file,"active-$(job["engine"])-") && endswith(file,".json") || continue
                 active=read_record(joinpath(options.output,file))
                 get(active,"case","")==job["name"] || continue
-                interruption=joinpath(options.output,replace(file,"active-"=>"interruption-",".toml"=>".txt"))
-                isfile(interruption) && (record["reason"]=strip(read_text(interruption)))
+                interruption=joinpath(options.output,replace(file,"active-"=>"interruption-"))
+                isfile(interruption) && (record["reason"]=read_record(interruption)["reason"])
             end
             save_record(path,record)
         end
         records[job["name"]]=record
     end
     summary=ssmp_summary(options,census,jobs,records)
-    summary["worker_interruptions"]=[Dict("worker"=>file,"reason"=>strip(read_text(joinpath(options.output,file))))
-        for file in readdir(options.output) if startswith(file,"interruption-") && endswith(file,".txt")]
-    minimum=minimum_verdicts(options,census,jobs,records,summary)
-    summary["minimum_result_status"]=minimum["global_result_status"]
-    summary["special_family_analysis"]="graph-level exclusion by prop:family; general algebraic cases retained"
-    summary["moment_comparison"]="exact/outward candidate verdicts in minimum-verdicts.toml"
-    save_record(joinpath(options.output,"summary.toml"),summary)
-    save_record(joinpath(options.output,"minimum-verdicts.toml"),minimum)
-    save_record(joinpath(options.output,"census-verdict.toml"),minimum["census_check"])
-    save_record(joinpath(options.output,"target-verdict.toml"),minimum["target_rigidity_witness"])
-    graph_lines=["graph6\troute\tminimum_status\tgeneral_solver_status\tcitation"]
-    for index in census.selected
-        record=minimum["graph_verdicts"][census.codes[index]]
-        push!(graph_lines,join((record["graph6"],record["route"],record["minimum_status"],
-            get(record,"general_solver_status","not_applicable"),get(record,"citation","")),'\t'))
+    minimum = minimum_verdicts(options,census,jobs,records,summary)
+    summary["minimum_result_status"] = minimum["global_result_status"]
+    results = Dict("coverage"=>summary, "minimum"=>minimum)
+    save_record(joinpath(options.output,"results.json"),results)
+    save_text(joinpath(options.output,"summary.md"),markdown_report(results,census))
+    files = ["run.json","plan.json","results.json","summary.md"]
+    for job in jobs, name in ("system.json","result.json")
+        path = "cases/" * job["name"] * "/" * name
+        isfile(joinpath(options.output,path)) && push!(files,path)
     end
-    save_text(joinpath(options.output,"graph-verdicts.tsv"),join(graph_lines,'\n')*"\n")
-    case_lines=["graph6\tcase\tengine\tsolver_status\tminimum_status\tcitation"]
-    for record in minimum["case_verdicts"]
-        push!(case_lines,join((record["graph6"],record["case"],record["engine"],
-            record["solver_status"],record["minimum_status"],get(record,"citation","")),'\t'))
-    end
-    save_text(joinpath(options.output,"case-verdicts.tsv"),join(case_lines,'\n')*"\n")
-    candidate_lines=["graph6\tengine\tsource_case\tsource_candidate\tsearch_status\tsecond_order_status\tminimum_verdict\tmoment_relation\tcomparison_basis\tcitation"]
-    for record in minimum["candidate_verdicts"]
-        comparison=get(record,"moment_comparison",Dict())
-        push!(candidate_lines,join((record["graph6"],record["engine"],record["source_case"],
-            string(record["source_candidate"]),record["search_status"],
-            get(record["second_order"],"status","not_performed"),record["verdict"],
-            get(comparison,"relation","not_needed"),get(comparison,"comparison_basis",""),
-            get(record,"citation","")),'\t'))
-    end
-    save_text(joinpath(options.output,"candidate-verdicts.tsv"),join(candidate_lines,'\n')*"\n")
-    lines=["# SSMP five-sphere verification report","",
-        "Requested branches: $(options.mode). General critical-system coverage: $(summary["covered_cases"])/$(summary["expected_cases"]); status: $(summary["selected_mode_status"]).",
-        "Five-sphere minimum result: $(minimum["global_result_status"]). General critical-system coverage and the minimum conclusion are recorded separately.",
-        "Leaf exclusions use the spatial five-sphere argument. The analytic family exclusion and exact/outward moment comparisons are recorded separately from general solver coverage.","",
-        "Planar candidates are interval objects; duplicate angular boxes are retained. Spatial objects use exact algebraic distance keys.","",
-        "| graph6 | Leaf exclusion | Planar | Spatial | Retained candidates | First-order pending |",
-        "| --- | --- | --- | --- | ---: | ---: |"]
-    for index in census.selected
-        graph=summary["graphs"][census.codes[index]]
-        if haskey(graph,"leaf")
-            push!(lines,"| ``$(census.codes[index])`` | $(graph["leaf"]["status"]) | — | — | 0 | 0 |")
-            continue
-        end
-        planar,spatial=graph["branches"]["planar"],graph["branches"]["spatial"]
-        label(branch)=branch["status"]*" "*string(branch["covered_cases"])*"/"*string(branch["expected_cases"])
-        push!(lines,"| ``$(graph["graph6"])`` | — | $(label(planar)) | $(label(spatial)) | $(get(planar,"retained_candidates",0)+get(spatial,"retained_candidates",0)) | $(graph["first_order_pending"]) |")
-    end
-    push!(lines,"","## Pending cases")
-    for record in summary["pending_cases"]
-        family_case=any(c->c["case"]==record["case"] &&
-            c["minimum_status"]=="excluded_by_family_proposition",minimum["case_verdicts"])
-        reason=family_case ?
-            "positive algebraic dimension; complex-system decomposition unresolved; minimum excluded by prop:family" :
-            record["reason"]
-        push!(lines,"- $(record["case"]): $(record["status"]); $reason")
-    end
-    push!(lines,"","## Minimum-candidate verdicts","",
-        "Connected minimum-candidate comparison: $(minimum["connected_minimum_status"]). Global result: $(minimum["global_result_status"]). Equality: $(minimum["equality_status"]).",
-        "Candidate decisions test second order before moment comparison. Any moment comparison uses exact linear algebraic roots or outward rational interval endpoints.")
-    if haskey(minimum["graph_verdicts"],"D`{")
-        push!(lines,"For graph6 ``D`{``, Proposition `prop:family` in `proof/five-sphere-results.tex` excludes every admissible critical realization by a feasible second variation of `-12/5`; positive-dimensional general-solver cases remain recorded separately.")
-    end
-    push!(lines,"","| graph6 | Minimum route | Minimum verdict | General solver | Citation |",
-        "| --- | --- | --- | --- | --- |")
-    for index in census.selected
-        record=minimum["graph_verdicts"][census.codes[index]]
-        push!(lines,"| ``$(record["graph6"])`` | $(record["route"]) | $(record["minimum_status"]) | $(get(record,"general_solver_status","—")) | $(get(record,"citation","—")) |")
-    end
-    push!(lines,"","## Isolated-root decisions","",
-        "| graph6 | Search | Second order | Minimum verdict | Moment relation |",
-        "| --- | --- | --- | --- | --- |")
-    for record in minimum["candidate_verdicts"]
-        comparison=get(record,"moment_comparison",Dict())
-        push!(lines,"| ``$(record["graph6"])`` | $(record["search_status"]) | $(get(record["second_order"],"status","not_performed")) | $(record["verdict"]) | $(get(comparison,"relation","not_needed")) |")
-    end
-    push!(lines,"","The equality record checks the nine-contact pattern, rank three, the exact moment and all nine positive algebraic multipliers; rigidity and disconnected equality follow from `prop:target` and `thm:five-sphere-global` in the same manuscript.",
-        "Per-case and per-candidate decisions: `case-verdicts.tsv`, `candidate-verdicts.tsv`, and `minimum-verdicts.toml`.")
-    save_text(joinpath(options.output,"summary.md"),join(lines,'\n')*"\n")
-    digests=Dict{String,String}()
-    for (directory,_,names) in walkdir(options.output),name in names
-        startswith(basename(directory),"stage-") && continue
-        name in ("run.lock","stop.request","evidence-manifest.toml") && continue
-        startswith(name,"active-") && continue
-        path=joinpath(directory,name)
-        relative=replace(relpath(path,options.output),'\\'=>'/')
-        digests[relative]=bytes2hex(sha256(read(path)))
-    end
-    save_record(joinpath(options.output,"evidence-manifest.toml"),Dict(
-        "source_identity_file"=>"run.toml","file_sha256"=>digests,
-        "purpose"=>"Bind candidate, case, graph and comparison outputs to one run"))
+    hashes = Dict(path=>bytes2hex(sha256(read(joinpath(options.output,path)))) for path in files)
+    save_record(joinpath(options.output,"evidence-manifest.json"),Dict("sha256"=>hashes))
     return summary
+end
+
+function markdown_report(results,census)
+    coverage = results["coverage"]
+    minimum = results["minimum"]
+    io = IOBuffer()
+    println(io,"# Five-sphere second moment\n")
+    println(io,"General search coverage: ",coverage["covered_cases"],"/",coverage["expected_cases"],".")
+    println(io,"\nConnected local minimum classification: ",replace(minimum["connected_local_classification"],'_'=>' '),".")
+    println(io,"\nGlobal minimum: ",replace(minimum["global_result_status"],'_'=>' '),".")
+    if minimum["equality_status"]=="unique_triangular_bipyramid_orbit"
+        moment = minimum["target_moment"]
+        println(io,"\nThe triangular bipyramid attains ",moment["numerator"],"/",moment["denominator"],
+            ", uniquely up to isometry and relabelling.")
+    end
+    println(io,"\n| Contact graph | Method | Minimum decision |\n| --- | --- | --- |")
+    for index in census.selected
+        code = census.codes[index]
+        g = minimum["graph_verdicts"][code]
+        println(io,"| ``",code,"`` | ",replace(g["route"],'_'=>' ')," | ",replace(g["minimum_status"],'_'=>' ')," |")
+    end
+    println(io,"\n## Candidate decisions\n")
+    for c in minimum["candidate_verdicts"]
+        path = "cases/" * c["source_case"] * "/result.json"
+        println(io,"- ``",c["graph6"],"`` · [",c["source_case"]," #",c["source_candidate"],
+            "](",path,") · ",replace(c["verdict"],'_'=>' '),". ",c["reason"],".")
+    end
+    if !isempty(coverage["pending_cases"])
+        println(io,"\n## Unresolved search cases\n")
+        for c in coverage["pending_cases"]
+            println(io,"- ",c["case"]," · ",c["status"],". ",c["reason"],".")
+        end
+    end
+    return String(take!(io))
 end

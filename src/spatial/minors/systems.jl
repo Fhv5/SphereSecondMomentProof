@@ -12,7 +12,6 @@ struct ProjectedSystem
     nonzero_condition::QQMPolyRingElem
 end
 
-# Express membership of the moment gradient in the full-row-rank Jacobian's row space.
 function moment_span_equations(jacobian,gradient)
     p,k=size(jacobian)
     p<=k || error("A regular constraint Jacobian cannot have more rows than columns")
@@ -20,7 +19,6 @@ function moment_span_equations(jacobian,gradient)
     return [small_det(augmented[:,columns]) for columns in subsets(k,p+1)]
 end
 
-# Build one graph-derived system using only free squared distances and one inverse variable.
 function projected_system(problem,job)
     branch=Branch(job.rank,copy(job.pivot),Symbol(job.kind))
     raw,_=rank_constraints(problem,branch)
@@ -67,7 +65,6 @@ function projected_system(problem,job)
         copy(job.columns),copy(job.rank_witness),nonzero)
 end
 
-# Record the equations and selected witness without adding multiplier unknowns.
 function system_record(system::ProjectedSystem)
     return Dict("rank"=>system.branch.rank,"pivot"=>system.branch.pivot,
         "kind"=>string(system.branch.kind),"variables"=>string.(system.variables),

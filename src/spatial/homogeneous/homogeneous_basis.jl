@@ -1,9 +1,7 @@
-# Check that each nonzero polynomial has one total degree.
 homogeneous_polynomial(f)=iszero(f) || length(Set(sum(e) for e in exponent_vectors(f)))==1
 
 const BASIS_PROGRESS=Ref{Function}(identity)
 
-# Add the final variable explicitly and check recovery of every input at h=1.
 function homogeneous_problem(inputs)
     isempty(inputs) && error("Empty polynomial system")
     original=parent(first(inputs))
@@ -35,7 +33,6 @@ function homogeneous_problem(inputs)
     return (;original,extended,variables,equations=lifted,recover)
 end
 
-# Obtain the original ideal's basis through a deterministically checked homogeneous computation.
 function checked_basis(inputs;progress=BASIS_PROGRESS[])
     progress("homogenizing_equations")
     problem=homogeneous_problem(inputs)

@@ -1,13 +1,13 @@
+# Planar contact and stationarity search.
 module MinimumCandidateSearch
 
 using ArbNumerics
 using ..AngularSearch
 const LS = AngularSearch.CandidateSearch.LeaflessSearch
-const LE = AngularSearch.CandidateSearch.LeafExclusion
+const AB = AngularSearch.CandidateSearch.AngleBoxes
 
-"""Enclose contact multipliers and reject incompatible stationarity or signs."""
 function nonnegative_full_multipliers(::Type{T}, graph, terms) where {T<:ArbReal}
-    matrix = LE.contact_matrix_interval(T, terms.raw, graph)
+    matrix = AB.contact_matrix_interval(T, terms.raw, graph)
     load = vec(terms.centers)
     solve_status, enclosure = AngularSearch.FullEquilibrium.enclose_multipliers(T, matrix, load)
     solve_status == :stationarity && return (:stationarity, nothing)
@@ -24,12 +24,11 @@ function nonnegative_full_multipliers(::Type{T}, graph, terms) where {T<:ArbReal
         push!(multipliers, setinterval(lower, upper))
     end
 
-    residual = LE.plain_transpose(matrix) * multipliers - load
+    residual = AB.plain_transpose(matrix) * multipliers - load
     any(LS.strictly_outside_zero, residual) && return (:stationarity, nothing)
     return (:possible, multipliers)
 end
 
-"""Contract an already isolated root enclosure using interval Krawczyk iterations."""
 function refine_unique_image(::Type{T}, evaluator, image; iterations=8) where {T<:ArbReal}
     refined = image
     for _ in 1:iterations
@@ -40,7 +39,6 @@ function refine_unique_image(::Type{T}, evaluator, image; iterations=8) where {T
     return refined
 end
 
-"""Apply objective-free geometric and first-order filters to an angle box."""
 function classify_candidate_box(
     ::Type{T},
     graph,
@@ -52,7 +50,7 @@ function classify_candidate_box(
     terms = LS.reduced_terms(T, graph, tree, angles)
     any(LS.strictly_outside_zero, terms.constraints) && return (:contact, nothing)
     for (left, right) in graph.nonedges
-        upperbound(LE.squared_gap(terms.raw, left, right, T(4))) <= 0 &&
+        upperbound(AB.squared_gap(terms.raw, left, right, T(4))) <= 0 &&
             return (:overlap, nothing)
     end
 
@@ -117,16 +115,15 @@ function classify_candidate_box(
     return (:subdivide, nothing)
 end
 
-"""Cover one graph's angle domain and retain isolated roots and unresolved boxes."""
 function search_candidate_graph(graph6::AbstractString, options::LS.SearchOptions;
                                 trace=nothing)
     graph6 = String(graph6)
-    graph = LE.graph_data(graph6)
+    graph = AB.graph_data(graph6)
     graph.n==5 || throw(ArgumentError("the SSMP angular search accepts five spheres"))
     isempty(graph.leaves) || throw(ArgumentError("candidate isolation requires a leafless graph"))
     tree = LS.rooted_tree(graph)
-    stack = LE.LeafAngleBox[LS.initial_angle_box(graph.n)]
-    unresolved = LE.LeafAngleBox[]
+    stack = AB.AngleBox[LS.initial_angle_box(graph.n)]
+    unresolved = AB.AngleBox[]
     candidates = LS.IsolatedCandidate[]
     stats = LS.SearchStats()
     started = time()
@@ -153,7 +150,7 @@ function search_candidate_graph(graph6::AbstractString, options::LS.SearchOption
             continue
         end
 
-        dimension, width = LE.widest_dimension(box)
+        dimension, width = AB.widest_dimension(box)
         if box.depth >= options.max_depth || width <= options.minimum_width
             trace !== nothing && trace(box, :unresolved)
             reason == :rank && (stats.rank += 1)
@@ -161,7 +158,7 @@ function search_candidate_graph(graph6::AbstractString, options::LS.SearchOption
             stats.unresolved += 1
             continue
         end
-        first_child, second_child = LE.split_box(box, dimension)
+        first_child, second_child = AB.split_box(box, dimension)
         trace !== nothing && trace(box, :split)
         push!(stack, second_child)
         push!(stack, first_child)

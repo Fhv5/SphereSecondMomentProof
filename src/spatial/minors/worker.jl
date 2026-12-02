@@ -1,10 +1,9 @@
-# Solve one independent witness case and save its roots and original first-order analysis.
 function case_worker(job,directory)
     mkpath(directory)
     graph=decode_graph6(job.code)
     graph.n==5 && is_connected(graph) || error("Only connected five-sphere graphs are supported")
     BLAS.set_num_threads(1)
-    progress(stage)=(save_text(joinpath(directory,"stage.txt"),stage);println("$(job.name): $stage");flush(stdout))
+    progress(stage)=(save_record(joinpath(directory,"stage.json"),Dict("stage"=>stage));println("$(job.name): $stage");flush(stdout))
     result=Dict{String,Any}("graph6"=>job.code,"graph_index"=>job.index,"group"=>job.group,
         "status"=>"unresolved","jacobian_columns"=>job.columns,"spatial_rank_witness"=>job.rank_witness)
     result["algebra_method"]="reduced_representation_v2"
@@ -15,7 +14,7 @@ function case_worker(job,directory)
         progress("building_projected_system")
         system=projected_system(distance_problem(graph),job)
         metadata=system_record(system)
-        save_record(joinpath(directory,"system.toml"),metadata)
+        save_record(joinpath(directory,"system.json"),metadata)
         println("$(job.name): $(metadata["variable_count"]) variables; maximum degree=$(metadata["maximum_equation_degree"])")
         flush(stdout)
         solutions=solve_system(system.equations;progress)
@@ -51,14 +50,14 @@ function case_worker(job,directory)
         solutions.status==:positive_dimensional &&
             (result["reason"]="Positive algebraic dimension; admissible geometric families remain undetermined")
         result["elapsed_seconds"]=time()-started
-        save_record(joinpath(directory,"result.toml"),result)
+        save_record(joinpath(directory,"result.json"),result)
         progress(result["status"])
     catch error_value
         result["status"]=error_value isa OutOfMemoryError ? "unresolved" : "error"
         error_value isa OutOfMemoryError && (result["reason"]="memory_limit")
         result["error"]=sprint(showerror,error_value,catch_backtrace())
         result["elapsed_seconds"]=time()-started
-        save_record(joinpath(directory,"result.toml"),result)
+        save_record(joinpath(directory,"result.json"),result)
         rethrow()
     finally
         BASIS_PROGRESS[]=previous

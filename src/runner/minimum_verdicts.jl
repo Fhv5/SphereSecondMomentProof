@@ -1,7 +1,9 @@
-# Report minimum exclusions separately from general critical-set enumeration.
-const FIVE_SPHERE_TARGET=14//3
+const TARGET_REFERENCE = read_record(joinpath(WORKSPACE,"data","exact","triangular-bipyramid.json"))
+const TARGET_GRAPH = GraphInput.decode_graph6(TARGET_REFERENCE["graph6"])
+TARGET_GRAPH.n == TARGET_REFERENCE["sphere_count"] == 5 && length(TARGET_GRAPH.edges) == 9 ||
+    error("Expected the five-vertex triangular bipyramid contact graph")
+const FIVE_SPHERE_TARGET = read_rational(TARGET_REFERENCE["moment"])
 const FAMILY_PROPOSITION="prop:family"
-const FAMILY_SOURCE="proof/five-sphere-results.tex"
 
 function five_sphere_census_exhaustion(census)
     edges=[(i,j) for j in 2:5 for i in 1:j-1]
@@ -57,12 +59,12 @@ function moment_verdict(record,target=FIVE_SPHERE_TARGET)
     if exact!==nothing
         relation=exact>target ? "strictly_above" : exact==target ? "equal" : "below"
         return Dict("relation"=>relation,"comparison_basis"=>"exact_linear_algebraic_root",
-            "value"=>string(exact))
+            "value"=>rational_record(exact))
     end
-    if record isa AbstractVector && length(record)==4
+    if record isa AbstractDict && haskey(record,"lower") && haskey(record,"upper")
         endpoints=try
-            lo=parse(BigInt,record[1])//parse(BigInt,record[2])
-            hi=parse(BigInt,record[3])//parse(BigInt,record[4])
+            lo=read_rational(record["lower"])
+            hi=read_rational(record["upper"])
             lo<=hi ? (lo,hi) : nothing
         catch
             nothing
@@ -71,7 +73,7 @@ function moment_verdict(record,target=FIVE_SPHERE_TARGET)
         lo,hi=endpoints
         relation=lo>target ? "strictly_above" : hi<target ? "below" : "inconclusive"
         return Dict("relation"=>relation,"comparison_basis"=>"outward_rational_endpoints",
-            "lower"=>string(lo),"upper"=>string(hi))
+            "lower"=>rational_record(lo),"upper"=>rational_record(hi))
     end
     return Dict("relation"=>"inconclusive","comparison_basis"=>"unsupported_moment_representation")
 end
@@ -128,7 +130,7 @@ function target_rigidity_witness(census,summary,equality)
     index=findfirst(==(verdict["graph6"]),census.codes)
     index===nothing && return Dict("status"=>"unresolved","reason"=>"equality graph is absent")
     graph=census.graphs[index]
-    nine_contacts=length(graph.edges)==9
+    nine_contacts=GraphInput.isomorphic(graph,TARGET_GRAPH)
     source=[c for c in summary["graphs"][verdict["graph6"]]["branches"][verdict["engine"]]["candidates"]
         if c["source_case"]==verdict["source_case"] && c["source_candidate"]==verdict["source_candidate"]]
     length(source)==1 || return Dict("status"=>"unresolved","reason"=>"equality source is ambiguous")
@@ -186,9 +188,9 @@ function minimum_verdicts(options,census,jobs,records,summary)
         if family!==nothing
             graph_records[graph6]=Dict("graph6"=>graph6,"route"=>"analytic_critical_family",
                 "minimum_status"=>"excluded_from_local_minima",
-                "citation"=>FAMILY_PROPOSITION,"source"=>FAMILY_SOURCE,
+                "citation"=>FAMILY_PROPOSITION,
                 "reason"=>"complete admissible critical family; feasible second variation -12/5",
-                "family_moment"=>"8","structural_witness"=>family,
+                "family_moment"=>rational_record(8//1),"structural_witness"=>family,
                 "general_solver_status"=>graph["full_spatial_status"])
             continue
         end
@@ -197,7 +199,8 @@ function minimum_verdicts(options,census,jobs,records,summary)
         unresolved=any(c->c["verdict"]=="unresolved",own)
         equality=count(c->c["verdict"]=="attains_target",own)
         minimum_status=!covered || unresolved ? "unresolved" :
-            equality>0 ? "target_candidate" : "excluded_from_global_minimum"
+            equality>0 ? "target_candidate" :
+            any(c->c["verdict"]=="excluded_by_moment",own) ? "excluded_from_global_minimum" : "excluded_from_local_minima"
         graph_records[graph6]=Dict("graph6"=>graph6,"route"=>"planar_and_spatial_search",
             "minimum_status"=>minimum_status,"general_solver_status"=>graph["full_spatial_status"],
             "retained_target_candidates"=>equality,"candidate_verdicts"=>length(own))
@@ -211,7 +214,10 @@ function minimum_verdicts(options,census,jobs,records,summary)
     target=target_rigidity_witness(census,summary,equality)
     global_status=connected_status=="candidate_comparison_closed" && target["status"]=="verified" ?
         "five_sphere_value_and_equality_closed" : "unresolved"
-    return Dict("sphere_count"=>5,"target_moment"=>"14/3",
+    local_closed = global_status=="five_sphere_value_and_equality_closed" &&
+        all(c->c["verdict"]!="excluded_by_moment",candidate_records)
+    return Dict("connected_local_classification"=>local_closed ? "unique_bipyramid" : "unresolved",
+        "sphere_count"=>5,"target_moment"=>rational_record(FIVE_SPHERE_TARGET),
         "scope"=>"global-minimum candidate exclusions; general critical search tracked separately",
         "general_solver_status"=>summary["selected_mode_status"],
         "connected_minimum_status"=>connected_status,
@@ -221,7 +227,7 @@ function minimum_verdicts(options,census,jobs,records,summary)
         "target_rigidity_witness"=>target,
         "classification_citation"=>"thm:five-sphere-global",
         "census_check"=>census_check,
-        "family_proposition"=>Dict("source"=>FAMILY_SOURCE,"label"=>FAMILY_PROPOSITION,
+        "family_proposition"=>Dict("label"=>FAMILY_PROPOSITION,
             "reason"=>"negative feasible second variation -12/5"),
         "graph_verdicts"=>graph_records,"case_verdicts"=>case_records,
         "candidate_verdicts"=>candidate_records)

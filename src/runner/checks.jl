@@ -1,6 +1,5 @@
 using Test
 
-# Check branch selection, generic obstructions, queue coverage and incomplete-result semantics.
 function planning_checks(output)
     mkpath(output)
     @testset "Five-sphere planning and reports" begin
@@ -24,18 +23,18 @@ function planning_checks(output)
         @test family_witness!==nothing
         @test family_witness["checked_pattern"]=="universal vertex and two disjoint outer contacts"
         @test count(i -> family_graph_witness(census.graphs[i])!==nothing,census.indices)==1
-        @test moment_verdict(["47","10","24","5"])["relation"]=="strictly_above"
-        @test moment_verdict(["14","3","14","3"])["relation"]=="inconclusive"
+        @test moment_verdict(Dict("lower"=>rational_record(47//10),"upper"=>rational_record(24//5)))["relation"]=="strictly_above"
+        @test moment_verdict(Dict("lower"=>rational_record(14//3),"upper"=>rational_record(14//3)))["relation"]=="inconclusive"
         @test moment_verdict(Dict("minimal_polynomial"=>"3*t - 14","real_root_index"=>1))["relation"]=="equal"
         @test moment_verdict(Dict("minimal_polynomial"=>"5*t - 24","real_root_index"=>1))["relation"]=="strictly_above"
         @test moment_verdict(Dict("minimal_polynomial"=>"t^2 - 1","real_root_index"=>2))["relation"]=="inconclusive"
         moment_candidate=Dict("source_case"=>"check","source_candidate"=>1,
-            "status"=>"candidate","M"=>["5","1","5","1"],
+            "status"=>"candidate","M"=>Dict("lower"=>rational_record(5//1),"upper"=>rational_record(5//1)),
             "second_order"=>Dict("status"=>"negative_direction"))
         @test candidate_minimum_verdict("Dhc","planar",moment_candidate,nothing)["verdict"]=="excluded_by_second_order"
         delete!(moment_candidate,"second_order")
         @test candidate_minimum_verdict("Dhc","planar",moment_candidate,nothing)["verdict"]=="unresolved"
-        @test any(path->normpath(path)==normpath(FAMILY_SOURCE),keys(ssmp_identity()))
+        @test haskey(ssmp_identity(),"data/exact/triangular-bipyramid.json")
         for index in census.indices
             obstruction=planar_obstruction(census.graphs[index])
             if obstruction!==nothing
@@ -87,11 +86,10 @@ function planning_checks(output)
         @test_throws Exception ssmp_census("1")
         @test_throws Exception ssmp_options(["--output=src/output"])
         @test_throws Exception ssmp_options(["--workers=3"])
-        save_record(joinpath(output,"planning-checks.toml"),Dict("status"=>"passed"))
+        save_record(joinpath(output,"planning-checks.json"),Dict("status"=>"passed"))
     end
 end
 
-# Exercise each engine on bounded work and validate a constructed isolated planar root.
 function engine_checks(options)
     if options.engine=="planar"
         @testset "Planar search and physical multipliers" begin
@@ -104,7 +102,7 @@ function engine_checks(options)
             @test planar_multiplier_status([T(0),T(1)])=="candidate"
             @test planar_multiplier_status([ArbNumerics.setinterval(T(-1),T(1))])=="first_order_pending"
             @test planar_multiplier_status([T(-1),T(1)])=="first_order_discarded"
-            graph=LE.graph_data("Dhc")
+            graph=AB.graph_data("Dhc")
             tree=LS.rooted_tree(graph)
             pi_value=acos(T(-1))
             lambda=(T(5)+sqrt(T(5)))/T(10)
@@ -123,7 +121,7 @@ function engine_checks(options)
             @test haskey(record,"second_order")
             @test record["second_order"]["status"]!="not_performed"
             @test length(record["lambdas"])==5
-            @test all(c -> c[3]==["0","1","0","1"],record["c"])
+            @test all(c -> c[3]==IS.interval_record(T(0)),record["c"])
             moment=IS.restore_interval(T,record["M"])
             @test !IS.zero_excluded(moment-(T(5)+sqrt(T(5))))
             limited=merge(options,(;boxes=8))
@@ -134,7 +132,7 @@ function engine_checks(options)
             blocked=planar_case(Dict("name"=>"blocked-planar","graph6"=>census.codes[8]),options.output,options)
             @test blocked["status"]=="covered"
             @test isempty(blocked["solutions"])
-            save_record(joinpath(options.output,"planar-checks.toml"),Dict("status"=>"passed"))
+            save_record(joinpath(options.output,"planar-checks.json"),Dict("status"=>"passed"))
         end
     else
         @testset "Exact spatial search" begin
@@ -152,7 +150,7 @@ function engine_checks(options)
             @test normalized["first_order"]=="decided"
             @test normalized["second_order"]["status"]=="rolling_rigid"
             @test length(normalized["c"])==5
-            save_record(joinpath(options.output,"spatial-checks.toml"),Dict("status"=>"passed"))
+            save_record(joinpath(options.output,"spatial-checks.json"),Dict("status"=>"passed"))
         end
     end
 end

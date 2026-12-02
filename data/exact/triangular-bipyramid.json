@@ -1,0 +1,9 @@
+{
+  "name": "Triangular bipyramid",
+  "sphere_count": 5,
+  "graph6": "Dn{",
+  "moment": {
+    "numerator": "14",
+    "denominator": "3"
+  }
+}

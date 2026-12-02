@@ -1,4 +1,3 @@
-# Recover physical multipliers once and classify a projected algebraic root.
 function classify_point(system::ProjectedSystem,point)
     iszero(polynomial_value(system.nonzero_condition,point)) && error("Selected rank witness vanished")
     geometry=admissible_distances(system,point)

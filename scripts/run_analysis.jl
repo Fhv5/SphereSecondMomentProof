@@ -1,3 +1,4 @@
+# Five-sphere analysis entry point.
 using SphereSecondMomentProof
 
 function options(arguments)
@@ -14,11 +15,10 @@ end
 
 function main(arguments)
     v=options(arguments)
-    path=run_ssmp(n=parse(Int,v["n"]),mode=Symbol(v["mode"]),
+    run_ssmp(n=parse(Int,v["n"]),mode=Symbol(v["mode"]),
         action=Symbol(v["action"]),graphs=v["graphs"],workers=parse(Int,v["workers"]),
         precision=parse(Int,v["precision"]),max_boxes=parse(Int,v["max-boxes"]),
         output=get(v,"output",nothing))
-    println("SSMP output: $path")
 end
 
 abspath(PROGRAM_FILE)==abspath(@__FILE__) && main(ARGS)

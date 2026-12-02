@@ -72,7 +72,6 @@ function interval_positive_definite(matrix)
     return true
 end
 
-"""Check intrinsic second order for an isolated planar root in ambient three-space."""
 function interval_second_order(graph,planar_centers,multipliers,::Type{T}) where {T<:ArbReal}
     safety=AngularSearch.IntervalSafety
     centers=vcat(planar_centers,fill(T(0),1,graph.n))

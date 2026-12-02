@@ -1,8 +1,2 @@
 output/
 tmp/
-*.log
-*.aux
-*.out
-*.pdf
-*.fdb_latexmk
-*.synctex.gz

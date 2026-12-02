@@ -1,4 +1,3 @@
-# Raise a value while reducing every multiplication in the selected quotient.
 function quotient_power(value,exponent,reduce)
     exponent>=0 || error("Negative quotient exponent")
     result,factor=one(parent(value)),reduce(value)
@@ -10,7 +9,6 @@ function quotient_power(value,exponent,reduce)
     return reduce(result)
 end
 
-# Evaluate a univariate polynomial without expanding powers outside the quotient.
 function quotient_univariate_value(polynomial,value,reduce)
     result=zero(parent(value))
     value=reduce(value)
@@ -20,7 +18,6 @@ function quotient_univariate_value(polynomial,value,reduce)
     return result
 end
 
-# Share reduced coordinate powers across all forward-substitution checks.
 function quotient_substitution(values,reduce)
     powers=[Dict(0=>one(parent(value)),1=>reduce(value)) for value in values]
     function substitute(polynomial)
@@ -42,7 +39,6 @@ function quotient_substitution(values,reduce)
     return substitute
 end
 
-# Check both representation directions with the original nilpotency bound and reduced intermediates.
 function verify_reduced_representation(equations,basis,dimension,polynomial,numerators,separator;progress=identity)
     n=ngens(parent(first(equations)))
     length(numerators)==length(separator)==n || error("Representation size mismatch")
@@ -77,7 +73,6 @@ function verify_reduced_representation(equations,basis,dimension,polynomial,nume
     return coordinates
 end
 
-# Recover only real points through native algebraic evaluation of the verified representation.
 function representation_real_points(polynomial,coordinates;progress=identity)
     progress("isolating_parameter_roots_degree_$(degree(polynomial))")
     parameters=roots(QQBarField(),polynomial)
@@ -99,7 +94,6 @@ function representation_real_points(polynomial,coordinates;progress=identity)
     return points,real_parameters
 end
 
-# Solve distance systems with reduced identities and native evaluation of real parameter roots.
 function solve_system(equations::Vector{QQMPolyRingElem};progress=identity)
     progress("rational_basis")
     basis=checked_basis(equations)

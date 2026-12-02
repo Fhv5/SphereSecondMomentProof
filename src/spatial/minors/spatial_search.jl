@@ -1,10 +1,9 @@
 module SpatialSearch
 
 const SHARED_SPATIAL=normpath(joinpath(@__DIR__,"../shared"))
-include(joinpath(SHARED_SPATIAL,"records.jl"))
-using .RecordIO
+using ..RecordIO
 dependency_stage(name)=haskey(ENV,"SSMP_STAGE_DIRECTORY") &&
-    save_text(joinpath(ENV["SSMP_STAGE_DIRECTORY"],"stage.txt"),name)
+    save_record(joinpath(ENV["SSMP_STAGE_DIRECTORY"],"stage.json"),Dict("stage"=>name))
 dependency_stage("loading_Nemo")
 using Nemo
 dependency_stage("loading_Groebner")

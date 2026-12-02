@@ -1,4 +1,3 @@
-"""Run the five-sphere SSMP search and save its evidence in the ignored output directory."""
 function run_ssmp(;n::Int=5,mode::Symbol=:both,graphs::AbstractString="all",
                    action::Symbol=:run,workers::Int=2,precision::Int=512,
                    max_boxes::Int=3_000_000,output::Union{Nothing,AbstractString}=nothing)

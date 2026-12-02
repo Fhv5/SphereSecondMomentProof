@@ -4,7 +4,6 @@ using ArbNumerics
 using ..IntervalSafety
 const IS = IntervalSafety
 
-"""Enclose all multipliers by verified elimination of the full rectangular equilibrium system."""
 function enclose_multipliers(::Type{T}, A, objective_gradient) where {T<:ArbReal}
     unknowns, equations = size(A)
     length(objective_gradient) == equations || throw(DimensionMismatch())
@@ -19,7 +18,6 @@ function enclose_multipliers(::Type{T}, A, objective_gradient) where {T<:ArbReal
         work[row, unknowns + 1] = objective_gradient[row]
     end
 
-    # Preserve native interval objects across elimination and back substitution.
     GC.@preserve work begin
         for column in 1:unknowns
             pivot_row = 0
@@ -48,12 +46,10 @@ function enclose_multipliers(::Type{T}, A, objective_gradient) where {T<:ArbReal
                     work[row, entry] -= factor * work[column, entry]
                     IS.finite_interval(work[row, entry]) || return (:rank, nothing)
                 end
-                # The eliminated coefficient is identically zero in every point system.
                 work[row, column] = T(0)
             end
         end
 
-        # A remaining right-hand side excluding zero proves incompatibility.
         for row in (unknowns + 1):equations
             IS.zero_excluded(work[row, unknowns + 1]) &&
                 return (:stationarity, nothing)

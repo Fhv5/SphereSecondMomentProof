@@ -2,7 +2,6 @@ module FiveSphereLeafExhaustion
 
 export leaf_witness, valid_leaf_witness, leaf_result
 
-# The dimension-independent leaf bound is 0 <= alpha <= 4/5 for n=5.
 function leaf_witness(graph, degree, adjacency)
     graph.n == 5 || throw(ArgumentError("Five spheres required"))
     leaves = findall(v -> degree(graph, v) == 1, 1:5)
@@ -41,9 +40,7 @@ function valid_leaf_witness(graph, witness, degree, adjacency, connected)
     return false
 end
 
-# All bounds are rational on T in [-2,0] or [0,6].
 function path_identity_checked()
-    # The rational tensor grid checks this degree-bounded identity.
     for t in (-2//1, 0//1, 6//1), A in (4//1, 7//1), x in (-2//1, 3//1)
         Q = t^2 - 6t*x + 9A
         left = 2Q - 2(t-3)^2 - 54

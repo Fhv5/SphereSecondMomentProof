@@ -1,25 +1,26 @@
-# SphereSecondMomentProof (SSMP)
+# SphereSecondMomentProof
 
-SSMP is the Julia verification package for the five-unit-sphere second-moment theorem. Its maintained mathematical input is `data/census/5spheres.g6`. It derives critical configurations from contact constraints and records exact algebraic values or outward interval bounds for its decisions.
+SSMP checks the local minimum candidates for the centroidal second moment of five nonoverlapping unit spheres. Configurations are identified up to spatial isometry and relabelling.
 
-## Method
+## Inputs
 
-The five-sphere census is partitioned by contact leaves. The leaf criterion excludes local minima for the leaf graphs. For leafless graphs, a planar interval search covers spanning-tree angle boxes. The spatial branch uses distance variables and Gram-rank conditions to avoid an angular search over the full three-dimensional domain. The searches check realizability and nonnegative physical contact multipliers. Isolated roots are then checked for intrinsic second-order exclusion before their second moments are compared with the target value \(14/3\). The positive-dimensional family is treated by the cited analytic proposition. Operational limits and unsupported cases are reported as unresolved.
+`data/census/5spheres.g6` lists the connected contact graphs. The search derives configurations from their contacts. The planar branch uses outward interval arithmetic; the spatial branch uses exact algebraic numbers. The exceptional family is identified by its graph, and its exclusion uses the analytic descent in the five-sphere theorem (Proposition `prop:family`).
 
-The code is under `src/`, with separate pinned Julia environments in `env/planar` and `env/spatial`. The analytic family argument is in `proof/five-sphere-results.tex`. Generated records and transcripts are written to the ignored `output/` directory.
+`data/exact/triangular-bipyramid.json` describes the comparison target by its sphere count, contact graph and expected moment. Graph labels can be permuted. The ten squared distances of each spatial solution are checked during reconstruction. The target is compared after candidate isolation.
 
-## Reproduce
+## Run
 
-Use Julia 1.12.7 and PowerShell from the repository root:
+Use Julia 1.12.7 and Windows PowerShell from the repository root.
 
 ```powershell
 julia --startup-file=no --project=. -e 'using Pkg; Pkg.instantiate()'
-julia --startup-file=no --project=env/planar -e 'using Pkg; Pkg.instantiate()'
-julia --startup-file=no --project=env/spatial -e 'using Pkg; Pkg.instantiate()'
-julia --startup-file=no --project=. test/runtests.jl
 julia --startup-file=no --project=. scripts/run_analysis.jl --n=5 --mode=both --graphs=all
 ```
 
-`output/<run-id>/summary.md` is the readable index. `summary.toml`, `minimum-verdicts.toml`, and the graph, case and candidate TSV files retain the machine-readable decisions. An incomplete run remains explicitly unresolved.
+## Results
 
-For a full integration check, run `julia --startup-file=no --project=. test/acceptance.jl`. This performs the five-sphere computation and writes a new ignored output directory.
+Each run writes to a separate directory under `output/`. The computed results are rendered independently as `results.json` and `summary.md`. The summary reports graph and candidate decisions and any unresolved cases. The JSON also contains coverage, local classification and the equality decision. Rational endpoints use decimal integer strings in `numerator` and `denominator`. Algebraic values are identified by their minimal polynomial and real root index.
+
+`run.json` records settings and input hashes. `plan.json` lists jobs. The `cases/` directory contains per-case results and spatial equations. `evidence-manifest.json` records hashes of these outputs. Worker logs and queues are operational records.
+
+Run `test/runtests.jl` for package checks. Running `test/acceptance.jl` performs the complete five-sphere search.

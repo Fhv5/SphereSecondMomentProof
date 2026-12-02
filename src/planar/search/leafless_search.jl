@@ -3,19 +3,17 @@ module LeaflessSearch
 export SearchOptions,
        SearchStats,
        IsolatedCandidate,
-       GraphSearchResult,
-       write_search_reports
+       GraphSearchResult
 
 using ArbNumerics
 using LinearAlgebra
 using ...AngularSearch
-using ..LeafExclusion
+using ..AngleBoxes
 
-const LE = LeafExclusion
+const AB = AngleBoxes
 const IS = AngularSearch.IntervalSafety
 const RationalBig = Rational{BigInt}
 
-"""Precision and operational limits for the leafless interval search."""
 struct SearchOptions
     precision::Int
     max_boxes::Int
@@ -29,7 +27,6 @@ SearchOptions(; precision=512, max_boxes=3_000_000, max_depth=140,
     SearchOptions(precision, max_boxes, max_depth,
                   RationalBig(1, BigInt(2)^minimum_width_power), krawczyk_depth)
 
-"""Counters recording all terminal decisions in a leafless search."""
 mutable struct SearchStats
     visited::Int
     split::Int
@@ -46,7 +43,6 @@ end
 
 SearchStats() = SearchStats(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 
-"""A unique interval-enclosed critical realization found in one angle box."""
 struct IsolatedCandidate
     isolation_box::Vector{ArbReal}
     root_state_box::Vector{ArbReal}
@@ -56,7 +52,6 @@ struct IsolatedCandidate
     kind::Symbol
 end
 
-"""Complete or unresolved interval-search result for one contact graph."""
 struct GraphSearchResult
     graph6::String
     n::Int
@@ -65,7 +60,7 @@ struct GraphSearchResult
     status::Symbol
     stats::SearchStats
     candidates::Vector{IsolatedCandidate}
-    unresolved_boxes::Vector{LE.LeafAngleBox}
+    unresolved_boxes::Vector{AB.AngleBox}
     elapsed_seconds::Float64
 end
 
@@ -94,10 +89,10 @@ function initial_angle_box(n::Int)
     lower = fill(-pi_upper, n - 2)
     upper = fill(pi_upper, n - 2)
     !isempty(lower) && (lower[1] = 0)
-    return LE.LeafAngleBox(lower, upper, 0)
+    return AB.AngleBox(lower, upper, 0)
 end
 
-function interval_angles(::Type{T}, box::LE.LeafAngleBox) where {T<:ArbReal}
+function interval_angles(::Type{T}, box::AB.AngleBox) where {T<:ArbReal}
     return [IS.enclosing_rational_interval(T, box.lower[i], box.upper[i])
             for i in eachindex(box.lower)]
 end
@@ -234,7 +229,7 @@ function interval_krawczyk(::Type{T}, evaluator, state_box) where {T<:ArbReal}
     all(IS.finite_interval, residual_box) &&
         all(IS.finite_interval, jacobian_box) || return (:unavailable, state_box)
     any(strictly_outside_zero, residual_box) && return (:excluded, state_box)
-    numeric_jacobian = LE.midpoint_float_matrix(jacobian_box)
+    numeric_jacobian = AB.midpoint_float_matrix(jacobian_box)
     all(isfinite, numeric_jacobian) || return (:unavailable, state_box)
     size(numeric_jacobian, 1) == size(numeric_jacobian, 2) || return (:unavailable, state_box)
     inverse = try
@@ -270,7 +265,7 @@ end
 function candidate_geometry_clear(::Type{T}, graph, tree, angle_box) where {T<:ArbReal}
     terms = reduced_terms(T, graph, tree, angle_box)
     for (left, right) in graph.nonedges
-        gap = LE.squared_gap(terms.raw, left, right, T(4))
+        gap = AB.squared_gap(terms.raw, left, right, T(4))
         lowerbound(gap) > 0 || return false
     end
     return true
@@ -284,47 +279,6 @@ function increment!(stats::SearchStats, reason::Symbol)
     reason == :stationarity && (stats.stationarity += 1)
     reason == :moment_balance && (stats.moment_balance += 1)
     reason == :krawczyk && (stats.krawczyk += 1)
-end
-
-function interval_text(value::ArbReal)
-    return "[$(lowerbound(value)), $(upperbound(value))]"
-end
-
-const SUMMARY_HEADER = "graph6\tedges\texpected_dimension\tstatus\tvisited\tcontact\toverlap\tmultiplier\tstationarity\tmoment_balance\tkrawczyk\trank_terminal\tisolated\tunresolved\telapsed_seconds"
-const CANDIDATE_HEADER = "graph6\tcandidate\tkind\tmoment_interval\tcenter_intervals"
-
-"""Write complete leafless-search reports from one finished run."""
-function write_search_reports(results, n::Int, output_dir::String)
-    mkpath(output_dir)
-    summary_path = joinpath(output_dir, "n$n-summary.tsv")
-    candidates_path = joinpath(output_dir, "n$n-candidates.tsv")
-    open(summary_path, "w") do io
-        println(io, SUMMARY_HEADER)
-        for result in results
-            println(io, join((result.graph6, result.contacts, result.expected_dimension,
-                              result.status, result.stats.visited, result.stats.contact,
-                              result.stats.overlap,
-                              result.stats.multiplier, result.stats.stationarity,
-                              result.stats.moment_balance, result.stats.krawczyk,
-                              result.stats.rank,
-                              length(result.candidates),
-                              length(result.unresolved_boxes), result.elapsed_seconds), '\t'))
-        end
-    end
-    open(candidates_path, "w") do io
-        println(io, CANDIDATE_HEADER)
-        for result in results
-            for (index, candidate) in enumerate(result.candidates)
-                centers = join([
-                    "$(vertex):($(interval_text(candidate.center_box[1, vertex])),$(interval_text(candidate.center_box[2, vertex])))"
-                    for vertex in 1:result.n
-                ], ";")
-                println(io, join((result.graph6, index, candidate.kind,
-                                  interval_text(candidate.moment), centers), '\t'))
-            end
-        end
-    end
-    return summary_path, candidates_path
 end
 
 end

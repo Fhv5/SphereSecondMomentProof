@@ -104,7 +104,6 @@ function negative_quadratic_direction(matrix)
     return direction
 end
 
-"""Classify the exact intrinsic Hessian on the smooth contact locus."""
 function exact_second_order(graph,X,lambdas)
     A=contact_tangent_matrix(graph,X)
     tangent,rank_A=exact_kernel(A)

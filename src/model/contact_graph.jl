@@ -1,4 +1,3 @@
-"""Canonical undirected contact edge, with `src < dst`."""
 struct ContactEdge
     src::Int
     dst::Int
@@ -13,7 +12,6 @@ end
 Base.:(==)(a::ContactEdge, b::ContactEdge) = a.src == b.src && a.dst == b.dst
 Base.hash(e::ContactEdge, h::UInt) = hash((e.src, e.dst), h)
 
-"""Simple contact graph. Duplicate and reversed edges are canonicalized."""
 struct ContactGraph
     n::Int
     edges::Vector{ContactEdge}
@@ -45,7 +43,6 @@ function degree(g::ContactGraph, vertex::Integer)
     return count(e -> e.src == vertex || e.dst == vertex, g.edges)
 end
 
-"""Boolean adjacency matrix of the declared contact graph (not its Jacobian)."""
 function contact_adjacency(g::ContactGraph)
     adjacency = falses(g.n, g.n)
     for e in g.edges

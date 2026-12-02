@@ -1,7 +1,8 @@
-using SHA, TOML
+using SHA
 const WORKSPACE=normpath(joinpath(@__DIR__,"../.."))
-include("../spatial/shared/records.jl")
+include("../shared/records.jl")
 using .RecordIO
+include("../shared/rationals.jl")
 module GraphInput
 include("../model/contact_graph.jl")
 include("../methods/graphs/graph_encoding.jl")
@@ -11,7 +12,6 @@ include("../spatial/minors/cases.jl")
 end
 include("../shared/five_sphere_leaf_exhaustion.jl")
 
-# Parse the selected dimension branches and operational settings.
 function ssmp_options(arguments)
     values=Dict("mode"=>"both","graphs"=>"all","workers"=>"2","output"=>"output/ssmp-n5-both",
         "precision"=>"512","max-boxes"=>"3000000","resume"=>"true","slot"=>"1",
@@ -37,7 +37,6 @@ function ssmp_options(arguments)
         resume=values["resume"]=="true",engine=values["engine"],action=values["action"])
 end
 
-# Load the maintained census; graph6 codes are the public graph identifiers.
 function ssmp_census(selection)
     codes=filter(!isempty,strip.(readlines(joinpath(WORKSPACE,"data/census/5spheres.g6"))))
     graphs=GraphInput.decode_graph6.(codes)
@@ -54,7 +53,6 @@ function ssmp_census(selection)
     return (;codes,graphs,indices,selected,leaf_indices,leaves)
 end
 
-# Find a uniform planar obstruction from two vertices with at least three common neighbors.
 function planar_obstruction(graph)
     adjacency=GraphInput.contact_adjacency(graph)
     for j in 2:graph.n,i in 1:j-1
@@ -67,7 +65,6 @@ function planar_obstruction(graph)
     return nothing
 end
 
-# Plan angular graph searches and every rank-three algebraic witness without planar algebra cases.
 function ssmp_plan(options)
     census=ssmp_census(options.selection)
     jobs=Dict{String,Any}[]
@@ -78,7 +75,7 @@ function ssmp_plan(options)
         end
     end
     if options.mode in ("spatial","both")
-        spatial=filter(job -> job.rank==3,SpatialPlanning.case_plan(census.indices,census.codes,census.graphs))
+        spatial=SpatialPlanning.case_plan(census.indices,census.codes,census.graphs)
         for job in SpatialPlanning.schedule_cases(spatial,census.graphs)
             record=Dict{String,Any}(string(k)=>v for (k,v) in pairs(job))
             record["group"]=job.group
@@ -92,7 +89,6 @@ function ssmp_plan(options)
     return census,jobs
 end
 
-# Hash local orchestration, both mathematical engines, pinned environments and the only census input.
 function ssmp_identity()
     paths=String[]
     for (folder,_,names) in walkdir(joinpath(WORKSPACE,"src")),name in names
@@ -101,21 +97,21 @@ function ssmp_identity()
     end
     append!(paths,[joinpath(WORKSPACE,path) for path in ("data/census/5spheres.g6",
         "Project.toml","Manifest.toml","scripts/run_analysis.jl",
-        "env/spatial/Project.toml","env/spatial/Manifest.toml",
-        "env/planar/Project.toml","env/planar/Manifest.toml",
-        "proof/five-sphere-results.tex")])
-    return Dict(relpath(path,WORKSPACE)=>bytes2hex(sha256(read(path))) for path in sort(unique(paths)))
+        "data/exact/triangular-bipyramid.json")])
+    return Dict(replace(relpath(path,WORKSPACE),'\\'=>'/')=>bytes2hex(sha256(read(path))) for path in sort(unique(paths)))
 end
 
-# Reject source or selection changes before reusing execution results.
 function check_ssmp_identity(options)
-    record=read_record(joinpath(options.output,"run.toml"))
+    record=read_record(joinpath(options.output,"run.json"))
     record["identity"]==ssmp_identity() || error("Sources changed; use a new output directory")
     record["mode"]==options.mode && record["selection"]==options.selection || error("Selection changed; use a new output directory")
+    if options.action != "report"
+        record["precision"] == options.precision && record["max_boxes"] == options.boxes ||
+            error("Precision or subdivision limit changed")
+    end
     return record
 end
 
-# Assign independent jobs to at most two workers, keeping each worker in one library environment.
 function ssmp_queues(jobs,workers,mode)
     queues=Dict{String,Any}[]
     if mode=="both" && workers==2

@@ -11,12 +11,10 @@ param(
     [string]$OutputDirectory='',
     [switch]$Fresh,
     [switch]$AllowConcurrentRuns,
-    [string]$JuliaPath=(Join-Path $env:USERPROFILE '.julia/juliaup/julia-1.12.7+0.x64.w64.mingw32/bin/julia.exe')
+    [Parameter(Mandatory=$true)][string]$JuliaPath
 )
 $ErrorActionPreference='Stop'
 $workspace=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-$spatialProject=Join-Path $workspace 'env/spatial'
-$planarProject=Join-Path $workspace 'env/planar'
 if (-not (Test-Path -LiteralPath $JuliaPath -PathType Leaf)) { throw 'Julia was not found.' }
 $additionalProcesses=if($Action -in @('plan','report')) { 1 } else { $Workers }
 if (-not $AllowConcurrentRuns -and @(Get-Process -Name julia -ErrorAction SilentlyContinue).Count+$additionalProcesses -gt 2) {
@@ -30,7 +28,6 @@ $output=[IO.Path]::GetFullPath((Join-Path $workspace $OutputDirectory))
 $outputRoot=[IO.Path]::GetFullPath((Join-Path $workspace 'output'))+[IO.Path]::DirectorySeparatorChar
 if (-not $output.StartsWith($outputRoot,[StringComparison]::OrdinalIgnoreCase)) { throw 'Output must be under workspace/output.' }
 New-Item -ItemType Directory -Force -Path $output | Out-Null
-if ($Fresh -and (Test-Path -LiteralPath (Join-Path $output 'run.toml'))) { throw 'Use a new directory for a fresh run.' }
 $lock=[IO.File]::Open((Join-Path $output 'run.lock'),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
 $graphSelection=$Graphs -join ','
 $common=@("--mode=$Mode","--graphs=$graphSelection","--workers=$Workers","--output=$output","--precision=$Precision","--max-boxes=$MaxBoxes",("--resume="+(-not $Fresh).ToString().ToLowerInvariant()))
@@ -40,16 +37,14 @@ $failure=$false
 $interrupted=$true
 $perWorkerMemory=[int][Math]::Floor($MemoryMiB/$Workers)
 
-# Quote process arguments without interpreting graph6 or path characters as shell commands.
 function Quote-RunnerArgument([string]$Value) { return '"'+(($Value -replace '(\\*)"','$1$1\"') -replace '(\\+)$','$1$1')+'"' }
 
-# Drain closed-line asynchronous stdout and stderr reads into the attached console and log.
 function Drain-RunnerStream($Child,[string]$Name,[string]$Prefix) {
     while($null -ne $Child[$Name] -and $Child[$Name].IsCompleted) {
         $line=$Child[$Name].GetAwaiter().GetResult()
         if($null -eq $line) { $Child[$Name]=$null;break }
         $text="[$($Child.Engine):$($Child.Slot)] $Prefix$line"
-        Write-Host $text
+
         $Child.Log.WriteLine($text)
         $Child.Log.Flush()
         $stream=if($Name -eq 'OutTask') { $Child.Process.StandardOutput } else { $Child.Process.StandardError }
@@ -57,32 +52,33 @@ function Drain-RunnerStream($Child,[string]$Name,[string]$Prefix) {
     }
 }
 
-# Decode finite scientific-notation timestamps from atomic worker records.
 function Read-RunnerActive([string]$Path) {
     if(-not (Test-Path -LiteralPath $Path)) { return $null }
     try { $text=[IO.File]::ReadAllText($Path) } catch [IO.IOException] { return $null }
-    $timestamp=[regex]::Match($text,'(?m)^started = ([0-9.eE+-]+)\s*$')
-    $phase=[regex]::Match($text,'(?m)^phase = "([^"]+)"').Groups[1].Value
-    if(-not $timestamp.Success) { return $null }
-    $started=[double]::Parse($timestamp.Groups[1].Value,[Globalization.CultureInfo]::InvariantCulture)
-    if([double]::IsNaN($started) -or [double]::IsInfinity($started) -or $started -le 0) { throw 'Invalid worker timestamp.' }
-    return @{ Started=$started;Phase=$phase;Case=[regex]::Match($text,'(?m)^case = "([^"]+)"').Groups[1].Value }
+    $record=ConvertFrom-Json -InputObject $text
+    $started=[double]$record.started
+    if($started -le 0 -or [double]::IsNaN($started) -or [double]::IsInfinity($started)) { throw 'Invalid worker timestamp.' }
+    return @{ Started=$started; Phase=$record.phase; Case=$record.case }
 }
 
 try {
+    if ($Fresh -and @(Get-ChildItem -Force -LiteralPath $output | Where-Object Name -ne 'run.lock').Count -gt 0) {
+        throw 'A fresh run requires an empty output directory.'
+    }
     foreach($name in @('OPENBLAS_NUM_THREADS','OMP_NUM_THREADS','MKL_NUM_THREADS')) {
         $savedEnvironment[$name]=[Environment]::GetEnvironmentVariable($name,'Process')
         [Environment]::SetEnvironmentVariable($name,'1','Process')
     }
     if($Action -eq 'report') {
-        & $JuliaPath --startup-file=no --threads=1,0 "--project=$spatialProject" (Join-Path $PSScriptRoot 'prepare.jl') @common --action=report
+        & $JuliaPath --startup-file=no --threads=1,0 "--project=$workspace" (Join-Path $PSScriptRoot 'prepare.jl') @common --action=report
+        if($LASTEXITCODE -ne 0) { $failure=$true }
         $interrupted=$false
     } else {
         if($Action -eq 'checks') {
-            & $JuliaPath --startup-file=no --threads=1,0 "--project=$spatialProject" (Join-Path $PSScriptRoot 'prepare.jl') @common --action=checks
+            & $JuliaPath --startup-file=no --threads=1,0 "--project=$workspace" (Join-Path $PSScriptRoot 'prepare.jl') @common --action=checks
             if($LASTEXITCODE -ne 0) { throw 'Planning checks failed.' }
         }
-        & $JuliaPath --startup-file=no --threads=1,0 "--project=$spatialProject" (Join-Path $PSScriptRoot 'prepare.jl') @common --action=plan
+        & $JuliaPath --startup-file=no --threads=1,0 "--project=$workspace" (Join-Path $PSScriptRoot 'prepare.jl') @common --action=plan
         if($LASTEXITCODE -ne 0) { throw 'Preparation failed.' }
         if($Action -ne 'plan') {
             $stop=Join-Path $output 'stop.request'
@@ -98,14 +94,14 @@ try {
                 foreach($engine in $wave) {
                     $slots=if($Mode -eq 'both' -and $Workers -eq 2) { if($engine -eq 'planar') { @(1) } else { @(2) } } else { @(1..$Workers) }
                     foreach($slot in $slots) {
-                        $activePath=Join-Path $output "active-$engine-$slot.toml"
+                        $activePath=Join-Path $output "active-$engine-$slot.json"
                         if(Test-Path -LiteralPath $activePath) { Remove-Item -LiteralPath $activePath }
-                        $interruptionPath=Join-Path $output "interruption-$engine-$slot.txt"
+                        $interruptionPath=Join-Path $output "interruption-$engine-$slot.json"
                         if(Test-Path -LiteralPath $interruptionPath) { Remove-Item -LiteralPath $interruptionPath }
-                        $project=if($engine -eq 'planar') { $planarProject } else { $spatialProject }
+
                         $info=[Diagnostics.ProcessStartInfo]::new()
                         $info.FileName=$JuliaPath
-                        $workerArgs=@('--startup-file=no','--compiled-modules=existing','--depwarn=error','--threads=1,0','--gcthreads=1','--heap-size-hint=768M',"--project=$project",(Join-Path $PSScriptRoot 'worker.jl'))+$common+@("--engine=$engine","--slot=$slot",("--action="+$(if($Action -eq 'checks'){'checks'}else{'run'})))
+                        $workerArgs=@('--startup-file=no','--compiled-modules=existing','--depwarn=error','--threads=1,0','--gcthreads=1','--heap-size-hint=768M',"--project=$workspace",(Join-Path $PSScriptRoot 'worker.jl'))+$common+@("--engine=$engine","--slot=$slot",("--action="+$(if($Action -eq 'checks'){'checks'}else{'run'})))
                         $info.Arguments=($workerArgs | ForEach-Object { Quote-RunnerArgument $_ }) -join ' '
                         $info.WorkingDirectory=$workspace
                         $info.UseShellExecute=$false
@@ -123,7 +119,7 @@ try {
                         $child.ErrTask=$process.StandardError.ReadLineAsync()
                     }
                 }
-                Write-Host "Mode=$Mode; workers=$($children.Count); total RAM budget=$MemoryMiB MiB. Logs remain in this console."
+
                 while(@($children | Where-Object { -not $_.Finished }).Count -gt 0) {
                     foreach($child in $children) {
                         Drain-RunnerStream $child 'OutTask' ''
@@ -135,14 +131,14 @@ try {
                                 if($process.ExitCode -ne 0) {
                                     $failure=$true
                                     if([string]::IsNullOrEmpty($child.StopReason)) {
-                                        [IO.File]::WriteAllText((Join-Path $output "interruption-$($child.Engine)-$($child.Slot).txt"),"worker_exit_$($process.ExitCode)")
+                                        [IO.File]::WriteAllText((Join-Path $output "interruption-$($child.Engine)-$($child.Slot).json"),(@{reason="worker_exit_$($process.ExitCode)"} | ConvertTo-Json -Compress))
                                     }
                                 }
-                                Write-Host "[$($child.Engine):$($child.Slot)] exited=$($process.ExitCode)"
+
                             }
                             continue
                         }
-                        $active=Read-RunnerActive (Join-Path $output "active-$($child.Engine)-$($child.Slot).toml")
+                        $active=Read-RunnerActive (Join-Path $output "active-$($child.Engine)-$($child.Slot).json")
                         $now=[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()/1000.0
                         $elapsed=$now-$child.Launch
                         $limit=$StartupSeconds
@@ -154,14 +150,14 @@ try {
                             $label=if($null -ne $active -and $active.Case) { $active.Case } else { 'dependencies' }
                             $phase=if($null -ne $active) { $active.Phase } else { 'starting' }
                             $message="[$($child.Engine):$($child.Slot)] $label elapsed=$([Math]::Round($elapsed,1)) s; phase=$phase"
-                            Write-Host $message
+
                             $child.Log.WriteLine($message)
                             $child.Log.Flush()
                             $child.LastHeartbeat=$now
                         }
                         if((Test-Path -LiteralPath $stop) -or ($limit -gt 0 -and $elapsed -gt $limit)) {
                             $child.StopReason=if(Test-Path -LiteralPath $stop) { 'requested_stop' } else { 'time_limit' }
-                            [IO.File]::WriteAllText((Join-Path $output "interruption-$($child.Engine)-$($child.Slot).txt"),$child.StopReason)
+                            [IO.File]::WriteAllText((Join-Path $output "interruption-$($child.Engine)-$($child.Slot).json"),(@{reason=$child.StopReason} | ConvertTo-Json -Compress))
                             $process.Kill()
                             $failure=$true
                         }
@@ -172,7 +168,7 @@ try {
                 $children=@()
             }
             if($Action -eq 'run') {
-                & $JuliaPath --startup-file=no --threads=1,0 "--project=$spatialProject" (Join-Path $PSScriptRoot 'prepare.jl') @common --action=report
+                & $JuliaPath --startup-file=no --threads=1,0 "--project=$workspace" (Join-Path $PSScriptRoot 'prepare.jl') @common --action=report
                 if($LASTEXITCODE -ne 0) { $failure=$true }
             }
         }
@@ -180,7 +176,7 @@ try {
         $global:LASTEXITCODE=if($failure){2}else{0}
     }
 } finally {
-    if($interrupted) { [IO.File]::WriteAllText((Join-Path $output 'stop.request'),'requested_stop') }
+    if($interrupted -and $children.Count -gt 0) { [IO.File]::WriteAllText((Join-Path $output 'stop.request'),'requested_stop') }
     foreach($child in $children) {
         if($child.Started -and -not $child.Process.HasExited) { $child.Process.Kill();$child.Process.WaitForExit() }
         $child.Log.Dispose()
