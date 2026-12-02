@@ -1,0 +1,1 @@
+{"maximum_equation_degree":3,"variable_count":2,"equations":["-3*x1^2 + 32*x1","-6*x1 + 32","-x1^2*s + 12*x1*s - 1"],"spatial_rank_witness":[1,2,3],"variables":["x1","s"],"free_pairs":[[1,3]],"rank":3,"multiplier_unknowns":0,"pivot":[],"kind":"exceptional","jacobian_columns":[],"nonzero_condition":"-x1^2 + 12*x1"}

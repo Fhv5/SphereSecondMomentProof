@@ -19,7 +19,7 @@ julia --startup-file=no --project=. scripts/run_analysis.jl --n=5 --mode=both --
 
 ## Results
 
-[Published five-sphere report](output/ssmp-n5-20261202-163711-27892249472800/summary.md) · [Machine-readable results](output/ssmp-n5-20261202-163711-27892249472800/results.json). That run used commit `b9976b8` and applied Proposition 9.3 after searching all ten graphs without leaves.
+[Published five-sphere report](output/ssmp-n5-20261202-201309-40850707466100/summary.md) · [Machine-readable results](output/ssmp-n5-20261202-201309-40850707466100/results.json). The run used [source commit `7956a8f`](https://github.com/Fhv5/SphereSecondMomentProof/tree/7956a8f01e0ef290222a584c036eb469d807ea49) and completed all 72 search cases on the nine remaining graphs.
 
 Each run writes to a separate directory under `output/`. The computed results are rendered independently as `results.json` and `summary.md`. The summary reports graph and candidate decisions and any unresolved cases. The JSON also contains coverage, local classification and the equality decision. Rational endpoints use decimal integer strings in `numerator` and `denominator`. Algebraic values are identified by their minimal polynomial and real root index.
 
